@@ -20,8 +20,11 @@ const AVISO_MS = 9000;
 export function crearReanudar(motor, opciones = {}) {
   const { player, queue } = motor;
   let activo = opciones.ajustes?.resumePlayback !== false;
+  let minimo = Number(opciones.ajustes?.resumeMinSeconds ?? 60) || 0;
   let ultimoGuardado = 0;
   let temporizadorAviso = 0;
+  /** Ultima posicion conocida, para no perderla al cambiar de video. */
+  let ultima = { id: null, t: 0, dur: 0 };
   const alCambiar = new Set();
 
   const aviso = el('div', { class: 'escenario__aviso', hidden: true, role: 'status' });
@@ -30,11 +33,15 @@ export function crearReanudar(motor, opciones = {}) {
   // --- Arranque -------------------------------------------------------------
 
   queue.antesDeReproducir = async (track) => {
+    // Antes de cambiar de video se cierra el anterior. Sin esto, darle a
+    // "siguiente" mientras corre perdia los ultimos minutos vistos: el
+    // aviso de 'trackchange' llega cuando el reproductor ya apunta al nuevo.
+    guardar(true);
     esconderAviso();
     if (!activo || !track?.id) return null;
 
     const marca = await window.reele.progreso.de(track.id);
-    if (!marca || marca.visto || !(marca.t > 0)) return null;
+    if (!marca || marca.visto || !(marca.t > 0) || marca.t < minimo) return null;
 
     mostrarAviso(marca.t, track);
     return { startAt: marca.t };
@@ -70,9 +77,18 @@ export function crearReanudar(motor, opciones = {}) {
 
   function guardar(forzar = false) {
     const track = player.track;
-    if (!activo || !track?.id) return;
+    if (!track?.id) return;
     const t = player.currentTime;
     const dur = player.duration;
+    // Al cargar un video nuevo, Chromium puede emitir una pausa con el
+    // cabezal en cero antes de tener metadatos. Guardar eso borraria la
+    // marca de "continuar donde lo dejaste" que se acaba de leer.
+    if (t <= 0 && player.video.readyState < 1) return;
+    // Lo ultimo conocido se apunta siempre, aunque el guardado a disco se
+    // agrupe: si el video cambia justo entre dos guardados, ese dato es el
+    // unico que permite cerrar la marca del anterior.
+    ultima = { id: track.id, t, dur };
+    if (!activo) return;
     if (!forzar && Date.now() - ultimoGuardado < CADA_MS) return;
     ultimoGuardado = Date.now();
     window.reele.progreso.guardar(track.id, t, dur);
@@ -98,10 +114,19 @@ export function crearReanudar(motor, opciones = {}) {
 
   // Cambiar de video tambien cierra el anterior: sin esto, saltar al
   // siguiente con el boton perderia la posicion del que se estaba viendo.
+  // El caso normal ya pasa por `antesDeReproducir`; esto cubre `stop()` y
+  // cualquier cambio que no venga de la cola.
   let anterior = null;
   player.on('trackchange', ({ track }) => {
-    if (anterior && anterior.id !== track?.id) avisar();
+    if (anterior && anterior.id !== track?.id) {
+      if (activo && ultima.id === anterior.id) {
+        window.reele.progreso.guardar(ultima.id, ultima.t, ultima.dur);
+      }
+      avisar();
+    }
     anterior = track;
+    ultimoGuardado = 0;
+    ultima = { id: track?.id ?? null, t: 0, dur: track?.duration || 0 };
   });
 
   // Cerrar la ventana no da tiempo a nada asincrono, pero `send` no espera
@@ -110,6 +135,9 @@ export function crearReanudar(motor, opciones = {}) {
 
   window.reele.settings.onChange((patch) => {
     if (patch.resumePlayback !== undefined) activo = patch.resumePlayback !== false;
+    if (patch.resumeMinSeconds !== undefined) {
+      minimo = Number(patch.resumeMinSeconds) || 0;
+    }
   });
 
   function avisar() {

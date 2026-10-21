@@ -32,6 +32,28 @@
 <div class="app">
 
   <header class="titlebar">
+    <!-- Semáforo de macOS: cerrar, minimizar y maximizar a la izquierda. -->
+    <div class="semaforo" role="group" aria-label="Controles de ventana">
+      <button class="semaforo__luz semaforo__luz--cerrar" id="btn-cerrar"
+              title="Cerrar" aria-label="Cerrar">
+        <svg viewBox="0 0 12 12" aria-hidden="true">
+          <path d="M4 4 8 8M8 4 4 8"/>
+        </svg>
+      </button>
+      <button class="semaforo__luz semaforo__luz--minimizar" id="btn-minimizar"
+              title="Minimizar" aria-label="Minimizar">
+        <svg viewBox="0 0 12 12" aria-hidden="true">
+          <path d="M3.5 6h5"/>
+        </svg>
+      </button>
+      <button class="semaforo__luz semaforo__luz--maximizar" id="btn-maximizar"
+              title="Maximizar" aria-label="Maximizar" data-maximizado="false">
+        <svg viewBox="0 0 12 12" aria-hidden="true">
+          <path d="M3.2 8.8 8.8 3.2M3.2 6.3v2.5h2.5M8.8 5.7V3.2H6.3"/>
+        </svg>
+      </button>
+    </div>
+
     <div class="titlebar__marca">
       <svg class="titlebar__logo" viewBox="0 0 16 16" fill="none" aria-hidden="true">
         <rect x="1.7" y="3.1" width="12.6" height="9.8" rx="2.4"
@@ -47,10 +69,11 @@
 
     <div class="titlebar__controles">
       <button class="titlebar__btn titlebar__btn--mini" id="btn-salir-mini"
-              title="Volver a la ventana completa" aria-label="Volver a la ventana completa">&#xE73F;</button>
-      <button class="titlebar__btn" id="btn-minimizar" title="Minimizar" aria-label="Minimizar">&#xE921;</button>
-      <button class="titlebar__btn" id="btn-maximizar" title="Maximizar" aria-label="Maximizar">&#xE922;</button>
-      <button class="titlebar__btn titlebar__btn--cerrar" id="btn-cerrar" title="Cerrar" aria-label="Cerrar">&#xE8BB;</button>
+              title="Volver a la ventana completa" aria-label="Volver a la ventana completa">
+        <svg viewBox="0 0 16 16" aria-hidden="true">
+          <path d="M6 3H3v3M10 3h3v3M6 13H3v-3M10 13h3v-3"/>
+        </svg>
+      </button>
     </div>
   </header>
 
@@ -67,17 +90,17 @@
 
       <div class="lateral__grupo">
         <span class="lateral__titulo">Biblioteca</span>
-        <button class="lateral__item" id="nav-videos" aria-current="true">
+        <button class="lateral__item" id="nav-videos" title="Videos" aria-current="true">
           <span class="lateral__icono" id="icono-videos" aria-hidden="true"></span>
           <span class="lateral__texto">Videos</span>
           <span class="lateral__cuenta tabular" id="cuenta-videos"></span>
         </button>
-        <button class="lateral__item" id="nav-seguir" aria-current="false">
+        <button class="lateral__item" id="nav-seguir" title="Seguir viendo" aria-current="false">
           <span class="lateral__icono" id="icono-seguir" aria-hidden="true"></span>
           <span class="lateral__texto">Seguir viendo</span>
           <span class="lateral__cuenta tabular" id="cuenta-seguir"></span>
         </button>
-        <button class="lateral__item" id="nav-favoritos" aria-current="false">
+        <button class="lateral__item" id="nav-favoritos" title="Favoritos" aria-current="false">
           <span class="lateral__icono" id="icono-favoritos" aria-hidden="true"></span>
           <span class="lateral__texto">Favoritos</span>
           <span class="lateral__cuenta tabular" id="cuenta-favoritos"></span>

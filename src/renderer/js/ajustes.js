@@ -11,7 +11,7 @@
  * nadie: quien dependa del ajuste ya se ha enterado por su cuenta.
  */
 
-import { $, el, glifo, pintarGlifo } from './dom.js';
+import { $, el, glifo, pintarGlifo, sincronizarModal } from './dom.js';
 
 const BACKDROPS = [
   ['acrylic', 'Acrilico', 'El del sistema. Windows lo apaga al perder el foco.'],
@@ -45,6 +45,8 @@ const IDIOMAS_AUDIO = [
 export function crearAjustes({ ajustes, atajos, escenario, subtitulos }) {
   let valores = { ...ajustes };
   let abierto = false;
+  /** A donde devolver el foco al cerrar el panel. */
+  let focoPrevio = null;
 
   const cuerpo = el('div', { class: 'ajustes__cuerpo' });
   const panel = el('div', { class: 'ajustes flotante', role: 'dialog', 'aria-modal': 'true', 'aria-label': 'Ajustes' }, [
@@ -263,9 +265,11 @@ export function crearAjustes({ ajustes, atajos, escenario, subtitulos }) {
 
   function abrir() {
     if (abierto) return;
+    focoPrevio = document.activeElement;
     construir();
     velo.hidden = false;
     abierto = true;
+    sincronizarModal();
     // El primer control recibe el foco: sin esto, Tab desde aqui recorre la
     // aplicacion de detras, que esta tapada.
     panel.querySelector('button, select, input')?.focus();
@@ -275,6 +279,9 @@ export function crearAjustes({ ajustes, atajos, escenario, subtitulos }) {
     if (!abierto) return;
     velo.hidden = true;
     abierto = false;
+    sincronizarModal();
+    if (focoPrevio?.isConnected) focoPrevio.focus();
+    focoPrevio = null;
   }
 
   velo.addEventListener('click', (e) => {

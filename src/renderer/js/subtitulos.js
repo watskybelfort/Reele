@@ -32,6 +32,8 @@ export function crearSubtitulos(player, opciones = {}) {
   let encendidos = opciones.ajustes?.subtitlesEnabled !== false;
   let idiomaPreferido = (opciones.ajustes?.subtitleLanguage ?? '').toLowerCase();
   let bucle = 0;
+  /** Cambia con cada video: invalida respuestas IPC que llegan tarde. */
+  let generacion = 0;
   const alCambiar = new Set();
 
   setTamano(opciones.ajustes?.subtitleSize ?? 100);
@@ -157,6 +159,7 @@ export function crearSubtitulos(player, opciones = {}) {
   // --- Pistas ---------------------------------------------------------------
 
   async function cargarPara(track) {
+    const gen = ++generacion;
     pistas = [];
     activaId = null;
     cues = [];
@@ -167,18 +170,23 @@ export function crearSubtitulos(player, opciones = {}) {
 
     if (!track?.id) return pistas;
 
-    pistas = await window.reele.subtitulos.para(track.id);
+    const listado = await window.reele.subtitulos.para(track.id);
+    // Mientras se leia el directorio, el usuario pudo abrir otro video. Sin
+    // esta comprobacion, los subtitulos del anterior se pintaban encima.
+    if (gen !== generacion || player.track?.id !== track.id) return pistas;
+
+    pistas = listado;
     marcar();
 
     // Se enciende sola la del idioma preferido. Si no hay ninguna en ese
     // idioma NO se pone otra cualquiera: unos subtitulos en un idioma que no
     // entiendes tapan la imagen sin dar nada a cambio.
     const preferida = elegirAutomatica(pistas, idiomaPreferido);
-    if (preferida && encendidos) await elegir(preferida.id);
+    if (preferida && encendidos) await elegir(preferida.id, gen);
     return pistas;
   }
 
-  async function elegir(id) {
+  async function elegir(id, gen = generacion) {
     if (!id) {
       activaId = null;
       cues = [];
@@ -191,6 +199,7 @@ export function crearSubtitulos(player, opciones = {}) {
     const track = player.track;
     if (!track) return null;
     const res = await window.reele.subtitulos.leer(track.id, id);
+    if (gen !== generacion || player.track?.id !== track.id) return null;
     if (!res?.ok || !res.cues.length) {
       activaId = null;
       cues = [];

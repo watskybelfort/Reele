@@ -9,7 +9,7 @@
  * Los dos devuelven una promesa: `null` si se cancela.
  */
 
-import { el } from './dom.js';
+import { el, sincronizarModal } from './dom.js';
 
 export function preguntar({ titulo, texto, valor = '', aceptar = 'Guardar', placeholder = '' }) {
   return abrir({ titulo, texto, aceptar, valor, placeholder, conCampo: true });
@@ -21,6 +21,7 @@ export function confirmar({ titulo, texto, aceptar = 'Aceptar', peligroso = fals
 
 function abrir({ titulo, texto, aceptar, valor, placeholder, conCampo, peligroso }) {
   return new Promise((resolve) => {
+    const focoPrevio = document.activeElement;
     const campo = conCampo
       ? el('input', { class: 'dialogo__campo', type: 'text', value: valor, placeholder, spellcheck: 'false' })
       : null;
@@ -28,6 +29,8 @@ function abrir({ titulo, texto, aceptar, valor, placeholder, conCampo, peligroso
     const cerrar = (resultado) => {
       document.removeEventListener('keydown', alTeclear, true);
       velo.remove();
+      sincronizarModal();
+      if (focoPrevio?.isConnected) focoPrevio.focus();
       resolve(resultado);
     };
 
@@ -65,6 +68,7 @@ function abrir({ titulo, texto, aceptar, valor, placeholder, conCampo, peligroso
     } }, [panel]);
 
     document.body.append(velo);
+    sincronizarModal();
     document.addEventListener('keydown', alTeclear, true);
     // El campo con el texto ya seleccionado: renombrar es casi siempre
     // escribir otro nombre entero, no corregir una letra.

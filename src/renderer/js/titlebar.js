@@ -1,5 +1,5 @@
 /**
- * Barra de titulo propia.
+ * Barra de titulo propia con semaforo de macOS.
  *
  * La ventana va sin marco, asi que minimizar, maximizar y cerrar los tiene
  * que dibujar y cablear la pagina. El arrastre lo resuelve
@@ -7,10 +7,6 @@
  */
 
 import { $ } from './dom.js';
-
-/** ChromeMaximize y ChromeRestore de Segoe. */
-const MAXIMIZAR = 0xe922;
-const RESTAURAR = 0xe923;
 
 export function initTitlebar() {
   const maximizar = $('#btn-maximizar');
@@ -21,17 +17,16 @@ export function initTitlebar() {
   $('#btn-salir-mini').addEventListener('click', () => window.reele.window.setMini(false));
 
   /**
-   * El glifo de maximizar y el de restaurar son distintos, y el estado puede
-   * cambiar sin pasar por el boton: doble clic en la barra, Win+flecha o
-   * arrastrar la ventana al borde. Por eso se pinta desde el aviso de la
-   * ventana y no desde el clic.
+   * El estado puede cambiar sin pasar por el boton: doble clic en la barra,
+   * Win+flecha o arrastrar la ventana al borde. Por eso se pinta desde el
+   * aviso de la ventana y no desde el clic.
    *
-   * Los glifos van por codigo y no pegados en el fuente: viven en el area
-   * privada de Unicode y cualquier paso por un editor que reinterprete la
-   * codificacion los deja en interrogantes sin avisar.
+   * El icono es un SVG, no un glifo PUA: en algunas instalaciones de Windows
+   * los codigos de Segoe no existen y los botones de ventana acababan
+   * dibujados como dos circulos de color.
    */
   const pintar = (maximizado) => {
-    maximizar.textContent = String.fromCharCode(maximizado ? RESTAURAR : MAXIMIZAR);
+    maximizar.dataset.maximizado = String(!!maximizado);
     const etiqueta = maximizado ? 'Restaurar' : 'Maximizar';
     maximizar.title = etiqueta;
     maximizar.setAttribute('aria-label', etiqueta);

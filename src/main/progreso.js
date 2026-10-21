@@ -19,11 +19,15 @@ const VERSION = 1;
 /** Cuantas entradas se guardan. De sobra para "seguir viendo". */
 const MAX = 400;
 
+/** Cada cuanto se vuelca a disco mientras hay algo en marcha. */
+const GUARDAR_CADA_MS = 15000;
+
 class Progreso {
   constructor(store, ajustes) {
     this.store = store;
     this.ajustes = ajustes;
     this.mapa = new Map(Object.entries(store.get('videos', {}) || {}));
+    this._timer = null;
   }
 
   /**
@@ -42,7 +46,15 @@ class Progreso {
     const t = Number(segundos) || 0;
     const dur = Number(duracion) || 0;
     const minimo = this.ajustes.get('resumeMinSeconds', 60);
-    const margen = this.ajustes.get('resumeEndMargin', 90);
+    /*
+     * El margen de "se acabo" no puede ser mayor que el propio video: con
+     * los 90 segundos de fabrica, un clip de 40 s se daba por visto a los
+     * veinte segundos y desaparecia de "Seguir viendo". Se limita al 10% de
+     * la duracion, con dos segundos de suelo.
+     */
+    const margen = dur > 0
+      ? Math.min(this.ajustes.get('resumeEndMargin', 90), Math.max(2, dur * 0.1))
+      : this.ajustes.get('resumeEndMargin', 90);
 
     if (dur > 0 && t >= dur - margen) return this.marcarVisto(id, dur);
     if (t < minimo) {
@@ -153,8 +165,23 @@ class Progreso {
     return { version: VERSION, videos: Object.fromEntries(this.mapa) };
   }
 
+  /**
+   * Los datos se actualizan siempre en memoria, pero el JSON no se reescribe
+   * cada cinco segundos: con una pelicula de dos horas eso eran cientos de
+   * escrituras completas del mapa. Se agrupan en una sola cada 15 s, y al
+   * cerrar la app `cerrar()` fuerza `store.save()`.
+   *
+   * No se usa un debounce puro a proposito: mientras se reproduce, la
+   * posicion se guarda cada cinco segundos y reiniciar el temporizador en
+   * cada aviso haria que no se escribiera nunca hasta pausar.
+   */
   persist() {
     this.store.merge(this.all());
+    if (this._timer) return;
+    this._timer = setTimeout(() => {
+      this._timer = null;
+      this.store.save();
+    }, GUARDAR_CADA_MS);
   }
 }
 

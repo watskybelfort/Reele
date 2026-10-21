@@ -57,7 +57,9 @@ export function crearCola(motor) {
 
   function pintar() {
     const items = queue.items;
-    lista.setVideos(items);
+    // Cada cambio de pista emite 'change'. Volver a colocar el scroll al
+    // principio hacia que el panel saltara justo cuando lo estas mirando.
+    lista.setVideos(items, { conservarScroll: true });
     lista.setActual(player.track?.id, player.playing);
     resumen.textContent = items.length
       ? `${plural(items.length, 'video', 'videos')} · ${items.length - queue.index - 1} por delante`

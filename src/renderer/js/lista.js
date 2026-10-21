@@ -197,7 +197,7 @@ export function crearLista(opciones = {}) {
 
   // --- Datos ----------------------------------------------------------------
 
-  function aplicar() {
+  function aplicar({ conservarScroll = false } = {}) {
     const texto = filtro.trim().toLowerCase();
     visibles = texto
       ? todas.filter((t) => coincide(t, texto))
@@ -211,8 +211,10 @@ export function crearLista(opciones = {}) {
       visibles.sort((a, b) => signo * comparar(a, b, orden.por));
     }
 
-    seleccion = -1;
-    viewport.scrollTop = 0;
+    if (!conservarScroll) {
+      seleccion = -1;
+      viewport.scrollTop = 0;
+    }
     filas.style.setProperty('--filas', String(visibles.length));
     cabecera?.pintar();
     pintar();
@@ -295,7 +297,12 @@ export function crearLista(opciones = {}) {
       // se ha trabado.
       if (unClic) lanzar(indiceActual);
     });
-    nodo.addEventListener('dblclick', () => lanzar(indiceActual));
+    nodo.addEventListener('dblclick', (e) => {
+      // Doble clic sobre el corazon o el boton de quitar no debe ademas
+      // arrancar el video: el primero ya hizo su trabajo.
+      if (e.target.closest('button')) return;
+      lanzar(indiceActual);
+    });
 
     if (onMenu) {
       nodo.addEventListener('contextmenu', (e) => {
@@ -369,9 +376,15 @@ export function crearLista(opciones = {}) {
   return {
     nodo: raiz,
 
-    setVideos(lista) {
+    /**
+     * La cola reemplaza sus items en cada cambio de video. Sin `conservar`
+     * el desplazamiento volvia al principio cada vez que avanzaba la
+     * reproduccion, que es justo cuando el panel esta abierto para mirar
+     * que viene despues.
+     */
+    setVideos(lista, opciones = {}) {
       todas = lista ?? [];
-      aplicar();
+      aplicar({ conservarScroll: !!opciones.conservarScroll });
     },
 
     setFiltro(texto) {
@@ -419,7 +432,16 @@ export function crearLista(opciones = {}) {
           tocado = true;
         }
       }
-      if (tocado) pintar();
+      if (tocado) {
+        // Ordenar por duracion o tamano depende de datos que llegan con el
+        // sondeo. Cambiar la fila sin volver a ordenar dejaba la lista
+        // descolocada hasta que se cambiaba de vista.
+        if (['duration', 'size', 'addedAt'].includes(orden.por)) {
+          aplicar({ conservarScroll: true });
+        } else {
+          pintar();
+        }
+      }
       return tocado;
     },
 
@@ -480,11 +502,22 @@ function etiquetasUtiles(track) {
 }
 
 function coincide(track, texto) {
+  // Buscar "cancion" tiene que encontrar "Canción" y "Pelicula" a "Película".
+  // En una biblioteca en castellano, exigir la tilde convierte la busqueda en
+  // una loteria.
+  const busca = sinTildes(texto);
   return (
-    track.title.toLowerCase().includes(texto) ||
-    (track.folder ?? '').toLowerCase().includes(texto) ||
-    (track.fileName ?? '').toLowerCase().includes(texto)
+    sinTildes(track.title).includes(busca) ||
+    sinTildes(track.folder).includes(busca) ||
+    sinTildes(track.fileName).includes(busca)
   );
+}
+
+function sinTildes(valor) {
+  return String(valor ?? '')
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .toLowerCase();
 }
 
 /**

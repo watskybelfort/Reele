@@ -140,8 +140,12 @@ export function formatoTiempo(segundos) {
 /** '1 h 47 min' — para resumir sin dar la precision al segundo. */
 export function formatoLargo(segundos) {
   const total = Math.max(0, Math.round(Number(segundos) || 0));
-  const h = Math.floor(total / 3600);
-  const m = Math.round((total % 3600) / 60);
+  // Se redondea primero a minutos enteros y despues se parte: redondear por
+  // separado producia "1 h 60 min" en cualquier duracion a menos de un
+  // minuto del siguiente salto de hora.
+  const minutos = Math.round(total / 60);
+  const h = Math.floor(minutos / 60);
+  const m = minutos % 60;
   if (h && m) return `${h} h ${m} min`;
   if (h) return `${h} h`;
   return `${Math.max(1, m)} min`;
@@ -154,4 +158,15 @@ export function plural(n, singular, plural_) {
 
 export function clamp(v, min, max) {
   return v < min ? min : v > max ? max : v;
+}
+
+/**
+ * Deja la aplicacion de detras fuera del alcance del teclado mientras hay un
+ * modal abierto. Se llama despues de abrir o cerrar Ajustes y dialogos.
+ */
+export function sincronizarModal() {
+  const app = document.querySelector('.app');
+  if (!app) return;
+  const hayModal = !!document.querySelector('.ajustes__velo:not([hidden]), .dialogo__velo');
+  app.inert = hayModal;
 }

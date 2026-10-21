@@ -199,6 +199,15 @@ export function crearAtajos({ motor, escenario, subtitulos }) {
     if (escribiendo(evento.target)) return;
     if (evento.altKey || evento.metaKey) return;
 
+    /*
+     * Con un modal o un menu abierto, las teclas son suyas.
+     *
+     * Sin esto, pulsar Espacio sobre un interruptor de Ajustes pausaba la
+     * pelicula en vez de cambiar el ajuste: el atajo global se comia la
+     * tecla y ademas impedia la activacion normal del boton.
+     */
+    if (document.querySelector('.ajustes__velo:not([hidden]), .dialogo__velo, .menu')) return;
+
     // Escape tiene tres significados por orden: cerrar lo que flote, salir
     // de pantalla completa, y volver a la biblioteca. Encadenarlos es lo que
     // hace que la tecla siempre "deshaga una capa" en vez de saltar al final.
@@ -223,7 +232,12 @@ export function crearAtajos({ motor, escenario, subtitulos }) {
       return;
     }
 
-    const accion = porTecla.get(clave(evento.key.toLowerCase(), evento.ctrlKey, evento.shiftKey));
+    // '+' se produce con Shift+'=' en un teclado normal. El atajo se declara
+    // como '+' pero la tecla real llega con shiftKey puesto, asi que sin
+    // normalizarla la combinacion no casaba con nada.
+    const esMas = evento.key === '+';
+    const tecla = esMas ? '=' : evento.key.toLowerCase();
+    const accion = porTecla.get(clave(tecla, evento.ctrlKey, esMas ? false : evento.shiftKey));
     if (!accion) return;
     evento.preventDefault();
     accion.hacer();

@@ -38,7 +38,18 @@ function registerIpc(ctx) {
     if (win && !win.isDestroyed()) win.webContents.send(canal, datos);
   };
 
-  const bibliotecaCambio = () => emitir('library:changed', { total: library.size() });
+  const bibliotecaCambio = () => {
+    // Lo que desaparecio de la biblioteca tampoco puede quedarse en
+    // favoritos, listas o "seguir viendo": el contador del lateral sumaba
+    // peliculas borradas y una lista podia abrir con huecos.
+    const vivos = new Set(library.all().map((t) => t.id));
+    progreso?.podar(vivos);
+    if (collections?.prune(vivos)) {
+      emitir('coll:changed', { favorites: collections.favoriteIds() });
+      emitir('coll:playlists', { playlists: collections.playlists });
+    }
+    emitir('library:changed', { total: library.size() });
+  };
 
   // --- Ventana ------------------------------------------------------------
   ipcMain.handle('window:minimize', withWindow((win) => {
@@ -175,7 +186,9 @@ function registerIpc(ctx) {
     if (canceled || !filePaths.length) return null;
 
     const actuales = settings.get('folders', []);
-    const fusion = [...new Set([...actuales, ...filePaths])];
+    // Windows no distingue mayusculas y `C:\Pelis` y `c:\pelis` son la misma
+    // carpeta. Un Set a secas las dejaba duplicadas en el lateral.
+    const fusion = unicas([...actuales, ...filePaths]);
     settings.set('folders', fusion);
     for (const f of fusion) protocols.allowRoot(f);
 
@@ -185,8 +198,15 @@ function registerIpc(ctx) {
   }));
 
   ipcMain.handle('library:remove-folder', async (_e, folder) => {
-    const restantes = settings.get('folders', []).filter((f) => f !== folder);
+    const objetivo = path.resolve(String(folder ?? '')).toLowerCase();
+    const restantes = settings.get('folders', [])
+      .filter((f) => path.resolve(f).toLowerCase() !== objetivo);
     settings.set('folders', restantes);
+
+    // Los videos de la carpeta se van con ella. El escaneo ya no los borra
+    // por su cuenta —protege los archivos sueltos y las carpetas caidas—,
+    // asi que el borrado tiene que ser explicito.
+    if (folder) library.removeUnder(folder);
 
     // Se rehacen las raices autorizadas desde cero: quitar una carpeta tiene
     // que revocar el acceso, no solo sacarla de la lista.
@@ -393,6 +413,21 @@ function paraCliente(track) {
     url: protocols.encodePath(track.path),
     thumbUrl: track.thumb ? protocols.thumbUrl(track.thumb) : null,
   };
+}
+
+/** Rutas absolutas y sin repetir, comparando como lo hace Windows. */
+function unicas(rutas) {
+  const vistos = new Set();
+  const salida = [];
+  for (const ruta of rutas) {
+    if (typeof ruta !== 'string' || !ruta.trim()) continue;
+    const absoluta = path.resolve(ruta);
+    const clave = absoluta.toLowerCase();
+    if (vistos.has(clave)) continue;
+    vistos.add(clave);
+    salida.push(absoluta);
+  }
+  return salida;
 }
 
 /** Si sueltan una carpeta, hay que entrar a buscar el video de dentro. */

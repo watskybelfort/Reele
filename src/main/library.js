@@ -89,12 +89,31 @@ class Library {
       onProgress({ phase: 'walk', done: 0, total: 0 });
 
       const encontrados = [];
+      /** Carpetas que si se recorrieron. Solo dentro de estas se borra. */
+      const raices = [];
+      /** Carpetas que no se pudieron leer: su contenido no se toca. */
+      const intocables = [];
+
       for (const carpeta of folders) {
         if (this._cancel) break;
-        protocols.allowRoot(carpeta);
-        await walk(carpeta, encontrados, () => this._cancel, (n) => {
+        const raiz = path.resolve(carpeta);
+        try {
+          const info = await fsp.stat(raiz);
+          if (!info.isDirectory()) {
+            intocables.push(normalizar(raiz));
+            continue;
+          }
+        } catch {
+          // Un disco desconectado no puede vaciar la biblioteca: si la raiz
+          // no esta, sus videos se conservan tal cual hasta que vuelva.
+          intocables.push(normalizar(raiz));
+          continue;
+        }
+        protocols.allowRoot(raiz);
+        raices.push(normalizar(raiz));
+        await walk(raiz, encontrados, () => this._cancel, (n) => {
           onProgress({ phase: 'walk', done: n, total: 0 });
-        });
+        }, intocables);
       }
 
       if (this._cancel) return { ok: false, reason: 'cancelado' };
@@ -111,14 +130,25 @@ class Library {
         nuevos++;
       }
 
-      // Lo que ya no esta en disco sale de la biblioteca, o la lista se
-      // llena de entradas fantasma que al pulsarlas dan error.
+      /*
+       * Lo que ya no esta en disco sale de la biblioteca, o la lista se
+       * llena de entradas fantasma que al pulsarlas dan error.
+       *
+       * Pero solo se borra lo que estaba dentro de una carpeta que SI se
+       * recorrio. Un archivo abierto suelto con "Abrir con..." no pertenece
+       * a ninguna raiz y tiene que sobrevivir a los escaneos; y lo que vive
+       * en una carpeta inaccesible tampoco puede desaparecer por un disco
+       * desconectado. Antes, cualquiera de los dos casos se perdia —con su
+       * progreso, sus favoritos y su sitio en las listas— en el siguiente
+       * arranque.
+       */
       let eliminados = 0;
       for (const id of [...this.tracks.keys()]) {
-        if (!vistos.has(id)) {
-          this.tracks.delete(id);
-          eliminados++;
-        }
+        if (vistos.has(id)) continue;
+        const track = this.tracks.get(id);
+        if (!track || !seDebeBorrar(track.path, raices, intocables)) continue;
+        this.tracks.delete(id);
+        eliminados++;
       }
 
       this.persist();
@@ -134,6 +164,27 @@ class Library {
     } finally {
       this.scanning = false;
     }
+  }
+
+  /**
+   * Quita de la biblioteca todo lo que este bajo una carpeta.
+   *
+   * Se usa al eliminar una raiz de los ajustes. Sin esto, los videos de esa
+   * carpeta quedarian como "sueltos" —porque ya no pertenecen a ninguna
+   * raiz— y el escaneo, que ahora protege los archivos sueltos, no los
+   * volveria a borrar nunca.
+   */
+  removeUnder(dir) {
+    const raiz = normalizar(dir);
+    let fuera = 0;
+    for (const [id, track] of [...this.tracks]) {
+      if (esDentro(raiz, normalizar(track.path))) {
+        this.tracks.delete(id);
+        fuera++;
+      }
+    }
+    if (fuera) this.persist();
+    return fuera;
   }
 
   /** Anade archivos sueltos (Abrir con..., arrastrar y soltar). */
@@ -246,14 +297,17 @@ const IGNORAR = new Set([
   'windows', 'appdata', '.cache', 'program files', 'program files (x86)',
 ]);
 
-async function walk(dir, salida, cancelado, tick) {
+async function walk(dir, salida, cancelado, tick, intocables = []) {
   if (cancelado()) return;
 
   let entradas;
   try {
     entradas = await fsp.readdir(dir, { withFileTypes: true });
   } catch {
-    return; // sin permiso o desconectada: se ignora en silencio
+    // Sin permiso o desconectada. Se apunta la carpeta para que el barrido
+    // de fantasmas no tome por borrados los videos que hay dentro.
+    intocables.push(normalizar(dir));
+    return;
   }
 
   for (const entrada of entradas) {
@@ -263,7 +317,7 @@ async function walk(dir, salida, cancelado, tick) {
     if (entrada.isDirectory()) {
       if (IGNORAR.has(entrada.name.toLowerCase())) continue;
       if (entrada.name.startsWith('.')) continue;
-      await walk(completo, salida, cancelado, tick);
+      await walk(completo, salida, cancelado, tick, intocables);
       continue;
     }
 
@@ -283,6 +337,28 @@ async function walk(dir, salida, cancelado, tick) {
 /** Id estable: la ruta define el video, asi sobrevive a reinicios. */
 function idDe(file) {
   return crypto.createHash('sha1').update(path.resolve(file).toLowerCase()).digest('hex').slice(0, 16);
+}
+
+function normalizar(ruta) {
+  return path.resolve(String(ruta)).toLowerCase();
+}
+
+/** Igual que la comprobacion de protocols.js, pero con rutas ya normalizadas. */
+function esDentro(raiz, hijo) {
+  const rel = path.relative(raiz, hijo);
+  return rel === '' || (!rel.startsWith('..') && !path.isAbsolute(rel));
+}
+
+/**
+ * Decide si una entrada ausente se puede borrar.
+ *
+ * Solo si estaba bajo una raiz recorrida con exito y fuera de toda carpeta
+ * ilegible. Lo que no cumple las dos condiciones se conserva.
+ */
+function seDebeBorrar(ruta, raices, intocables) {
+  const destino = normalizar(ruta);
+  if (intocables.some((raiz) => esDentro(raiz, destino))) return false;
+  return raices.some((raiz) => esDentro(raiz, destino));
 }
 
 module.exports = { Library, idDe };

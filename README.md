@@ -48,6 +48,11 @@ velocidad de 0,25x a 3x, teclado completo, teclas multimedia, botones en la
 miniatura de la barra de tareas, bandeja, y el color del vidrio sacado del
 fotograma de lo que estés viendo.
 
+**Semáforo de macOS.** La barra de título deja atrás los botones de Windows:
+tres luces —cerrar, minimizar y maximizar— a la izquierda, con su glifo al
+posar el ratón y en gris cuando la ventana no tiene el foco. En el mini
+reproductor se quedan solo las dos que tienen sentido.
+
 ---
 
 ## Lo que no puede reproducir

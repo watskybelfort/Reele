@@ -45,7 +45,19 @@ export class Queue {
 
     player.on('ended', () => this._avanzarAuto());
 
+    /*
+     * El mismo archivo roto avisa dos veces: una desde el evento `error` del
+     * <video> y otra desde el rechazo de `play()`. Sin esta ventana, la cola
+     * saltaba DOS videos por cada uno que fallaba, y en una serie con el
+     * primer capitulo corrupto te dejaba en el tercero.
+     */
+    let ultimoError = { id: null, at: 0 };
     player.on('error', ({ track, message }) => {
+      const id = track?.id ?? null;
+      const ahora = Date.now();
+      if (id && id === ultimoError.id && ahora - ultimoError.at < 1500) return;
+      ultimoError = { id, at: ahora };
+
       this.fallos++;
       this._emit('skip', { track, message });
       if (this.fallos > MAX_FALLOS) {

@@ -95,7 +95,12 @@ export class Player {
 
   get duration() {
     const nativa = this.video.duration;
-    if (Number.isFinite(nativa) && nativa > 0) return nativa;
+    if (Number.isFinite(nativa) && nativa > 0) {
+      // Al cambiar de video, el elemento conserva durante un instante la
+      // duracion del anterior hasta que empieza la carga nueva. Durante ese
+      // hueco manda la duracion que ya tenia apuntada la biblioteca.
+      return this.video.readyState > 0 ? nativa : (this.track?.duration || nativa);
+    }
     // Un mkv sin indice informa Infinity hasta que se descarga entero. Lo que
     // sondeo dejo apuntado en la biblioteca es lo unico util para pintar la
     // barra desde el primer segundo.

@@ -103,12 +103,30 @@ export function crearEscenario(player, opciones = {}) {
       && (raizDoc.dataset.pantalla === 'true' || raizDoc.dataset.mini === 'true');
   }
 
+  /**
+   * Si el puntero o el foco siguen sobre los mandos, esconderlos bajo el
+   * usuario es peor que dejarlos: se mueve el raton, no pasa nada, y la
+   * barra desaparece justo cuando se iba a pulsar.
+   */
+  function sobreMandos() {
+    return !!document.querySelector(
+      '.transporte:hover, .transporte:focus-within, .escenario__volver:hover, .escenario__aviso:hover',
+    );
+  }
+
   function despertar(forzar = false) {
     raizDoc.dataset.mandos = 'visibles';
     clearTimeout(temporizadorOcultar);
     if (forzar) return;
     temporizadorOcultar = setTimeout(() => {
-      if (puedeEsconder()) raizDoc.dataset.mandos = 'ocultos';
+      if (!puedeEsconder()) return;
+      if (sobreMandos()) {
+        // Se vuelve a programar en vez de dejarlos fuera para siempre: en
+        // cuanto el puntero se aparta, el temporizador normal los esconde.
+        despertar();
+        return;
+      }
+      raizDoc.dataset.mandos = 'ocultos';
     }, ESPERA_OCULTAR);
   }
 

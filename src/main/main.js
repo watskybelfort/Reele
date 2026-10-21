@@ -19,6 +19,18 @@ const despierto = require('./despierto');
 
 const APP_URL = 'reele://app/index.html';
 
+/*
+ * Perfil de datos alternativo para pruebas.
+ *
+ * Windows resuelve `appData` por su cuenta e ignora `%APPDATA%`, asi que
+ * montar una biblioteca de prueba sin tocar la del usuario exige decirlo por
+ * aqui. Solo se activa si la variable existe; en una instalacion normal no
+ * cambia nada.
+ */
+if (process.env.REELE_USER_DATA) {
+  app.setPath('userData', path.resolve(process.env.REELE_USER_DATA));
+}
+
 // Una sola instancia: si el usuario abre un segundo archivo desde el
 // Explorador, se lo pasamos a la ventana que ya esta abierta en vez de
 // levantar un reproductor nuevo que compita por la pantalla.

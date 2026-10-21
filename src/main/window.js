@@ -38,6 +38,9 @@ const MINI_MIN_WIDTH = 320;
 
 /** Estado del ultimo tamano "grande", para volver desde el mini-player. */
 let restoreBounds = null;
+/** Si la ventana esta en modo mini. No se deduce del tamano: un usuario
+ *  puede encoger la ventana normal y no por eso quiere el mini. */
+let miniMode = false;
 
 /** Ultimo modo de vidrio aplicado, para saber si hay que limpiar antes. */
 let lastMode = null;
@@ -54,6 +57,11 @@ let lastMode = null;
 function createMainWindow(settings) {
   const saved = settings.get('bounds');
   const bounds = isOnScreen(saved) ? saved : null;
+
+  // Punto de partida para volver del mini. Si la app arranca directamente en
+  // mini, estas son las medidas de la ventana grande que se guardaron ayer.
+  restoreBounds = bounds ? { ...bounds } : { width: 1280, height: 800 };
+  miniMode = false;
 
   const win = new BrowserWindow({
     width: bounds?.width ?? 1280,
@@ -99,11 +107,36 @@ function createMainWindow(settings) {
     if (win.isDestroyed() || win.isMinimized() || win.isFullScreen()) return;
     const maximized = win.isMaximized();
     settings.set('maximized', maximized);
-    if (!maximized && !isMini(win)) settings.set('bounds', win.getBounds());
+    if (!maximized && !isMini(win)) {
+      restoreBounds = win.getBounds();
+      settings.set('bounds', restoreBounds);
+    }
   }, 400);
 
   win.on('resize', persist);
   win.on('move', persist);
+
+  /*
+   * La proporcion del mini se mantiene a mano.
+   *
+   * `setAspectRatio(16/9, { height: 30 })` de Electron 43 ignora el alto de
+   * la barra de titulo al aplicar la razon en Windows: con una ventana de
+   * 480x300 el ancho acababa en 532 (300 * 16/9), el contenido dejaba de ser
+   * 16:9 y el video salia con bandas a los lados en una ventana que se
+   * supone que es solo imagen. Aqui se corrige el alto a partir del ancho,
+   * que es el gesto natural al arrastrar una esquina.
+   */
+  let ajustandoMini = false;
+  win.on('resize', () => {
+    if (!miniMode || ajustandoMini || win.isDestroyed()) return;
+    const [ancho, alto] = win.getSize();
+    const objetivo = Math.round((ancho * 9) / 16) + MINI_TITULO;
+    if (Math.abs(alto - objetivo) <= 1) return;
+    ajustandoMini = true;
+    win.setSize(ancho, objetivo, false);
+    setImmediate(() => { ajustandoMini = false; });
+  });
+
   win.on('maximize', () => emit(win, 'window:state', { maximized: true }));
   win.on('unmaximize', () => emit(win, 'window:state', { maximized: false }));
 
@@ -210,16 +243,21 @@ function togglePantallaCompleta(win) {
  */
 function setMiniPlayer(win, enabled) {
   if (win.isDestroyed()) return false;
+  if (enabled === miniMode) return enabled;
+
   if (enabled) {
     if (win.isFullScreen()) win.setFullScreen(false);
     if (win.isMaximized()) win.unmaximize();
-    // Solo se apunta el tamano grande si veniamos de el. Entrar dos veces en
-    // mini guardaria las medidas del propio mini y ya no habria vuelta.
-    if (!isMini(win)) restoreBounds = win.getBounds();
+    // `getNormalBounds` devuelve las medidas de ventana normal aunque en ese
+    // instante este maximizada o a pantalla completa. Con `getBounds` el
+    // mini guardaba el tamano de la pantalla y la vuelta era una ventana
+    // gigante que no cabia en el monitor.
+    restoreBounds = win.getNormalBounds();
+    miniMode = true;
     win.setMinimumSize(MINI_MIN_WIDTH, Math.round((MINI_MIN_WIDTH * 9) / 16) + MINI_TITULO);
     win.setMaximumSize(0, 0);
     win.setSize(MINI_SIZE.width, MINI_SIZE.height, true);
-    win.setAspectRatio(16 / 9, { width: 0, height: MINI_TITULO });
+    // Sin setAspectRatio: ver la nota del corrector de resize.
     // Ojo al depurar esto: mientras haya un juego a pantalla completa en
     // primer plano, Windows no deja TOPMOST a nadie mas y esta llamada no
     // hace nada, sin dar error. La ventana sale bien y solo falla el flotar,
@@ -227,23 +265,22 @@ function setMiniPlayer(win, enabled) {
     win.setAlwaysOnTop(true, 'floating');
     win.setMaximizable(false);
   } else {
+    miniMode = false;
     win.setAlwaysOnTop(false);
     win.setMaximizable(true);
-    // Soltar la proporcion ANTES de redimensionar: con 16:9 todavia puesto,
-    // el setSize de abajo se recorta contra ella y la ventana vuelve del mini
-    // con el alto de una pantalla ancha.
-    win.setAspectRatio(0);
     win.setMinimumSize(MAIN_MIN.width, MAIN_MIN.height);
     const b = restoreBounds ?? { width: 1280, height: 800 };
     win.setSize(b.width, b.height, true);
-    if (restoreBounds) win.setPosition(restoreBounds.x, restoreBounds.y, true);
+    if (Number.isFinite(b.x) && Number.isFinite(b.y)) {
+      win.setPosition(b.x, b.y, true);
+    }
   }
   emit(win, 'window:mini', { mini: enabled });
   return enabled;
 }
 
-function isMini(win) {
-  return win.isAlwaysOnTop() && !win.isFullScreen() && win.getSize()[0] <= MINI_SIZE.width + 400;
+function isMini() {
+  return miniMode;
 }
 
 /** Una ventana guardada en un monitor que ya no existe abre fuera de pantalla. */

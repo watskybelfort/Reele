@@ -16,6 +16,9 @@ import { preguntar, confirmar } from './dialogo.js';
 /** El titulo de la cabecera segun la vista. Las carpetas y listas usan su nombre. */
 const TITULOS = { videos: 'Videos', seguir: 'Seguir viendo', favoritos: 'Favoritos' };
 
+/** Las vistas que se recuerdan entre arranques. Una carpeta o lista, no. */
+const VISTAS_FIJAS = new Set(['videos', 'seguir', 'favoritos']);
+
 /**
  * El vacio se explica distinto en cada vista.
  *
@@ -145,8 +148,8 @@ export function initShell(motor, ajustes, { colecciones } = {}) {
   /** Los videos de la vista actual, antes de aplicar la busqueda. */
   function fuente() {
     if (vista.tipo === 'carpeta') {
-      const raizCarpeta = vista.ruta.toLowerCase();
-      return videos.filter((v) => v.path.toLowerCase().startsWith(raizCarpeta));
+      const raiz = normalizarRuta(vista.ruta);
+      return videos.filter((v) => estaDentro(raiz, normalizarRuta(v.path)));
     }
     if (vista.tipo === 'seguir') {
       // El orden lo da la lista de ids, que ya viene de lo mas reciente a lo
@@ -184,8 +187,9 @@ export function initShell(motor, ajustes, { colecciones } = {}) {
     for (const fn of alCambiarVista) fn(vista);
     // La vista solo se guarda cuando es una de las fijas: apuntar una carpeta
     // que manana ya no este dejaria la app abriendo en una lista vacia sin
-    // explicacion.
-    if (vista.tipo === 'videos') window.reele.settings.set({ view: vista.tipo });
+    // explicacion. Antes solo se guardaba "videos", asi que Favoritos y
+    // Seguir viendo se perdian al cerrar sin motivo.
+    if (VISTAS_FIJAS.has(vista.tipo)) window.reele.settings.set({ view: vista.tipo });
   }
 
   function pintarNavegacion() {
@@ -193,7 +197,9 @@ export function initShell(motor, ajustes, { colecciones } = {}) {
     $('#nav-seguir').setAttribute('aria-current', String(vista.tipo === 'seguir'));
     $('#nav-favoritos').setAttribute('aria-current', String(vista.tipo === 'favoritos'));
     for (const nodo of listaCarpetas.querySelectorAll('.carpeta')) {
-      nodo.dataset.activa = String(vista.tipo === 'carpeta' && nodo.dataset.ruta === vista.ruta);
+      const activa = vista.tipo === 'carpeta' && mismosCaminos(nodo.dataset.ruta, vista.ruta);
+      nodo.dataset.activa = String(activa);
+      nodo.setAttribute('aria-current', String(activa));
     }
     for (const nodo of listaListas.querySelectorAll('.lateral__item')) {
       nodo.setAttribute('aria-current', String(vista.tipo === 'lista' && nodo.dataset.id === vista.id));
@@ -383,18 +389,32 @@ export function initShell(motor, ajustes, { colecciones } = {}) {
           await window.reele.library.removeFolder(ruta);
           // Quitar la carpeta que se estaba mirando deja la vista apuntando
           // a la nada: se vuelve a la general.
-          if (vista.tipo === 'carpeta' && vista.ruta === ruta) vista = { tipo: 'videos' };
+          if (vista.tipo === 'carpeta' && mismosCaminos(vista.ruta, ruta)) {
+            vista = { tipo: 'videos' };
+          }
           await refrescar();
         },
       });
 
+      const abrirCarpeta = () => setVista({ tipo: 'carpeta', ruta, nombre });
+
       return el('div', {
         class: 'carpeta',
+        role: 'button',
+        tabindex: '0',
         title: ruta,
         dataset: { ruta },
-        onClick: () => setVista({ tipo: 'carpeta', ruta, nombre }),
+        onClick: abrirCarpeta,
+        // Sin esto, el lateral solo se podia recorrer con el raton. Un div
+        // con clic no entra en el orden de tabulacion por si solo.
+        onKeydown: (e) => {
+          if (e.target.closest('.carpeta__quitar')) return;
+          if (e.key !== 'Enter' && e.key !== ' ') return;
+          e.preventDefault();
+          abrirCarpeta();
+        },
       }, [
-        el('span', { class: 'carpeta__icono', texto: glifo('carpeta') }),
+        el('span', { class: 'carpeta__icono', texto: glifo('carpeta'), 'aria-hidden': 'true' }),
         el('span', { class: 'carpeta__nombre', texto: nombre }),
         quitar,
       ]);
@@ -604,7 +624,7 @@ export function initShell(motor, ajustes, { colecciones } = {}) {
     if (vista.tipo === 'seguir') lista.setVideos(fuente());
   }
 
-  if (ajustes.view === 'videos') vista = { tipo: 'videos' };
+  if (VISTAS_FIJAS.has(ajustes.view)) vista = { tipo: ajustes.view };
 
   return {
     lista,
@@ -633,4 +653,29 @@ function vacio(clase, icono, titulo, texto) {
     el('div', { class: 'vacio__titulo', texto: titulo }),
     el('p', { class: 'vacio__texto', texto }),
   ]);
+}
+
+/**
+ * Compara rutas como lo haria Windows: sin distinguir mayusculas y con las
+ * dos barras equivalentes. Sin esto, una carpeta guardada con `/` no casaba
+ * con los `path` del proceso principal y su vista salia vacia.
+ */
+function normalizarRuta(ruta) {
+  return String(ruta ?? '')
+    .replace(/\\/g, '/')
+    .replace(/\/+$/, '')
+    .toLowerCase();
+}
+
+function mismosCaminos(a, b) {
+  return normalizarRuta(a) === normalizarRuta(b);
+}
+
+function estaDentro(raiz, hijo) {
+  if (!raiz) return false;
+  if (hijo === raiz) return true;
+  // El separador es imprescindible: `C:/Peliculas` no debe incluir
+  // `C:/Peliculas2`, que es otra carpeta distinta.
+  const base = raiz.endsWith('/') ? raiz : `${raiz}/`;
+  return hijo.startsWith(base);
 }

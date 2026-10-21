@@ -11,12 +11,96 @@
   align-items: center;
   gap: 10px;
   height: 40px;
-  padding-left: 14px;
+  padding-left: 16px;
   flex: 0 0 auto;
   /* La barra NO se tinta. Es la franja donde mas se disfruta el acrilico
      limpio, y tintarla la separa visualmente del resto sin ganar nada. */
   background: transparent;
   -webkit-app-region: drag;
+}
+
+/* --------------------------------------------------------------- semaforo */
+/*
+ * El semaforo de macOS, a la izquierda.
+ *
+ * No es solo una copia estetica: en este Windows los glifos PUA de los
+ * botones de ventana no existen en todas las instalaciones de Segoe y se
+ * dibujaban como dos circulos de color. Un SVG propio se ve igual en
+ * cualquier maquina y de paso le da a la barra una identidad clara.
+ */
+.semaforo {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-right: 12px;
+  -webkit-app-region: no-drag;
+}
+
+.semaforo__luz {
+  display: grid;
+  place-items: center;
+  width: 13px;
+  height: 13px;
+  padding: 0;
+  border-radius: var(--radio-full);
+  /* El aro interior hace que los circulos se lean sobre vidrio claro y
+     oscuro sin tener que cambiar el color de la ventana. */
+  box-shadow:
+    inset 0 0 0 0.5px rgb(0 0 0 / 0.22),
+    inset 0 1px 0 rgb(255 255 255 / 0.28);
+  transition:
+    background var(--dur-1) var(--ease-out),
+    filter var(--dur-1) var(--ease-out);
+}
+
+.semaforo__luz svg {
+  width: 9px;
+  height: 9px;
+  fill: none;
+  stroke: rgb(0 0 0 / 0.62);
+  stroke-width: 1.6;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  /* Como en macOS: el simbolo solo aparece al posarse en el grupo. */
+  opacity: 0;
+  transition: opacity var(--dur-1) var(--ease-out);
+}
+
+.semaforo:hover .semaforo__luz svg,
+.semaforo__luz:focus-visible svg {
+  opacity: 1;
+}
+
+.semaforo__luz:active {
+  filter: brightness(0.82);
+}
+
+.semaforo__luz--cerrar {
+  background: #ff5f57;
+}
+
+.semaforo__luz--minimizar {
+  background: #febc2e;
+}
+
+.semaforo__luz--maximizar {
+  background: #28c840;
+}
+
+/* Con la ventana de fondo, macOS apaga los tres circulos a gris. */
+:root[data-focused='false'] .semaforo__luz {
+  background: rgb(255 255 255 / 0.17);
+  box-shadow: inset 0 0 0 0.5px rgb(0 0 0 / 0.12);
+}
+
+:root[data-focused='false'] .semaforo__luz svg {
+  opacity: 0;
+}
+
+/* El anillo global tiene radio de tarjeta; en un circulo de 13 px sobra. */
+.semaforo__luz:focus-visible {
+  border-radius: var(--radio-full);
+  outline-offset: 2px;
 }
 
 .titlebar__marca {
@@ -51,12 +135,14 @@
   display: flex;
   align-items: center;
   height: 40px;
-  max-width: 42%;
+  max-width: min(42%, calc(100% - 420px));
   font-size: 12px;
   color: var(--texto-3);
   pointer-events: none;
 }
 
+/* A la derecha solo queda la salida del mini. Los demas mandos son el
+   semaforo, asi que este hueco va casi siempre vacio. */
 .titlebar__controles {
   display: flex;
   align-items: stretch;
@@ -67,12 +153,22 @@
 .titlebar__btn {
   display: grid;
   place-items: center;
-  width: 46px;
+  width: 38px;
   height: 100%;
   color: var(--texto-2);
   font-family: 'Segoe Fluent Icons', 'Segoe MDL2 Assets';
-  font-size: 10px;
+  font-size: 12px;
   transition: background var(--dur-1) var(--ease-out), color var(--dur-1) var(--ease-out);
+}
+
+.titlebar__btn svg {
+  width: 14px;
+  height: 14px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.4;
+  stroke-linecap: round;
+  stroke-linejoin: round;
 }
 
 .titlebar__btn:hover {
@@ -82,16 +178,6 @@
 
 .titlebar__btn:active {
   background: var(--pulsado);
-}
-
-/* Rojo solo en el hover de cerrar, como manda Windows. */
-.titlebar__btn--cerrar:hover {
-  background: #c42b1c;
-  color: #fff;
-}
-
-.titlebar__btn--cerrar:active {
-  background: #b0271a;
 }
 
 /* Salir del mini vive en la barra de titulo porque el boton normal esta en
@@ -106,23 +192,38 @@
    al clavar la proporcion 16:9 de la ventana. */
 :root[data-mini='true'] .titlebar {
   height: 30px;
-  padding-left: 10px;
+  padding-left: 12px;
   gap: 8px;
 }
 
+:root[data-mini='true'] .semaforo {
+  gap: 6px;
+  margin-right: 6px;
+}
+
+:root[data-mini='true'] .semaforo__luz {
+  width: 10px;
+  height: 10px;
+}
+
+:root[data-mini='true'] .semaforo__luz svg {
+  width: 7px;
+  height: 7px;
+}
+
 :root[data-mini='true'] .titlebar__btn {
-  width: 34px;
+  width: 30px;
 }
 
 :root[data-mini='true'] .titlebar__btn--mini {
   display: grid;
 }
 
-/* Maximizar no tiene sentido con la proporcion clavada, y el titulo centrado
-   no cabe en 480 de ancho junto a los botones. */
+/* La marca sobra en una ventana que es solo imagen. Maximizar tampoco tiene
+   sentido con la proporcion clavada. */
+:root[data-mini='true'] .titlebar__marca,
 :root[data-mini='true'] #btn-maximizar,
-:root[data-mini='true'] .titlebar__ahora,
-:root[data-mini='true'] .titlebar__marca span {
+:root[data-mini='true'] .titlebar__ahora {
   display: none;
 }
 
