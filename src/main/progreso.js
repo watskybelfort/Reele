@@ -118,14 +118,6 @@ class Progreso {
       .map(([id]) => id);
   }
 
-  /** Ids vistos alguna vez, de lo mas reciente a lo mas antiguo. */
-  recientes(limite = 200) {
-    return [...this.mapa.entries()]
-      .sort((a, b) => b[1].at - a[1].at)
-      .slice(0, limite)
-      .map(([id]) => id);
-  }
-
   /**
    * La fraccion vista de cada uno, para la barrita de las miniaturas.
    *

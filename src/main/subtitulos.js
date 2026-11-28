@@ -63,6 +63,11 @@ const MATICES = {
  * entradas seria absurdo. El contenido se pide con `leer` al elegir uno.
  */
 async function buscar(rutaVideo) {
+  // La ruta viene del id de un video, pero un id inventado desde la consola
+  // llegaria hasta `path.dirname` y lo haria lanzar. Devolver una lista vacia
+  // deja el menu de subtitulos diciendo que no hay ninguno, que es la verdad.
+  if (typeof rutaVideo !== 'string' || !rutaVideo.trim()) return [];
+
   const dir = path.dirname(rutaVideo);
   const base = path.basename(rutaVideo, path.extname(rutaVideo));
   const baseBaja = base.toLowerCase();
@@ -144,11 +149,18 @@ function describir(ruta, base) {
  * retardo obliga a reconstruir la pista entera en cada pulsacion.
  */
 async function leer(ruta) {
+  if (typeof ruta !== 'string' || !ruta.trim()) {
+    return { ok: false, error: 'no se indico que archivo de subtitulos leer', cues: [] };
+  }
+
   let crudo;
   try {
     crudo = await fsp.readFile(ruta);
   } catch (err) {
-    return { ok: false, error: err.message, cues: [] };
+    // El mensaje de Node ("ENOENT: no such file or directory, open ...") no
+    // dice nada en castellano y lo unico que aporta es la ruta interna. Se
+    // traduce al caso que le importa a quien lo esta leyendo.
+    return { ok: false, error: motivoLectura(err), cues: [] };
   }
 
   const texto = decodificar(crudo);
@@ -158,7 +170,27 @@ async function leer(ruta) {
     : deSrtOVtt(texto);
 
   cues.sort((a, b) => a.start - b.start);
+  if (!cues.length) {
+    // Se leyo bien, pero no habia ni una linea con tiempos. Decir `ok: true`
+    // con la lista vacia hacia que el reproductor pareciera ignorar el clic.
+    return { ok: false, error: 'el archivo de subtitulos no tiene lineas que se puedan leer', cues: [], total: 0 };
+  }
   return { ok: true, cues, total: cues.length };
+}
+
+/** Por que no se pudo leer el archivo, en palabras que sirvan de algo. */
+function motivoLectura(err) {
+  switch (err?.code) {
+    case 'ENOENT':
+      return 'el archivo de subtitulos ya no esta en su sitio';
+    case 'EACCES':
+    case 'EPERM':
+      return 'no hay permiso para leer el archivo de subtitulos';
+    case 'EISDIR':
+      return 'la ruta de subtitulos apunta a una carpeta';
+    default:
+      return 'no se pudo leer el archivo de subtitulos';
+  }
 }
 
 /**

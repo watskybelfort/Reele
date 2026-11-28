@@ -11,6 +11,7 @@
  */
 
 import { crearEmisor } from './emitter.js';
+import { clamp } from './dom.js';
 
 /** Antes de este punto, "anterior" reinicia el video en vez de retroceder. */
 const REINICIO = 5;
@@ -82,15 +83,6 @@ export class Queue {
     return this.items.length;
   }
 
-  /** Que vendria despues, sin tocar nada. */
-  peekNext() {
-    if (!this.items.length) return null;
-    if (this.repeat === 'one') return this.current;
-    if (this.index + 1 < this.items.length) return this.items[this.index + 1];
-    if (this.repeat === 'all') return this.items[0];
-    return null;
-  }
-
   snapshot() {
     return {
       items: this.items,
@@ -145,11 +137,6 @@ export class Queue {
     this.index = i;
     this._emit('change', this.snapshot());
     return this._reproducirActual(opciones);
-  }
-
-  async playId(id, opciones = {}) {
-    const i = this.items.findIndex((t) => t.id === id);
-    return i >= 0 ? this.playAt(i, opciones) : false;
   }
 
   // --- Navegacion -----------------------------------------------------------
@@ -367,8 +354,4 @@ function barajar(lista) {
 function normalizar(videos) {
   const lista = Array.isArray(videos) ? videos : [videos];
   return lista.filter((t) => t?.url);
-}
-
-function clamp(v, min, max) {
-  return v < min ? min : v > max ? max : v;
 }

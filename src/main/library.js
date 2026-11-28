@@ -49,10 +49,6 @@ class Library {
     return this.tracks.get(id) ?? null;
   }
 
-  byPath(file) {
-    return this.tracks.get(idDe(file)) ?? null;
-  }
-
   size() {
     return this.tracks.size;
   }
@@ -232,20 +228,6 @@ class Library {
 
     this.store.merge({ version: LIBRARY_VERSION, tracks: this.all() });
     return track;
-  }
-
-  /** Vuelve a poner en cola de sondeo lo que no llego a tener miniatura. */
-  olvidarSondeo(ids) {
-    const lista = Array.isArray(ids) ? ids : [...this.tracks.keys()];
-    let tocados = 0;
-    for (const id of lista) {
-      const track = this.tracks.get(id);
-      if (!track) continue;
-      track.sondeado = false;
-      tocados++;
-    }
-    if (tocados) this.persist();
-    return tocados;
   }
 }
 

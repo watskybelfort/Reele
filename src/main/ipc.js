@@ -18,7 +18,7 @@ const {
 const protocols = require('./protocols');
 const miniaturas = require('./miniaturas');
 const subtitulos = require('./subtitulos');
-const { VIDEO_EXTENSIONS, SUBTITLE_EXTENSIONS, VELOCIDADES } = require('./defaults');
+const { VIDEO_EXTENSIONS, SUBTITLE_EXTENSIONS, VELOCIDADES, sanearAjustes } = require('./defaults');
 
 /**
  * Registra los handlers del proceso principal.
@@ -101,6 +101,10 @@ function registerIpc(ctx) {
   });
 
   let ultimaVentana = null;
+  // Lo ultimo que conto el reproductor. Sin esto, encender "mantener la
+  // pantalla encendida" con un video en marcha no hacia nada hasta el
+  // siguiente play o pausa, porque este parte solo llega al cambiar de estado.
+  let viendo = false;
   ipcMain.on('player:state', (_e, estado) => {
     const win = getWindow();
     if (!win || win.isDestroyed()) return;
@@ -116,7 +120,8 @@ function registerIpc(ctx) {
     // El bloqueo de apagado de pantalla se ata a que haya algo en marcha, no
     // a que la aplicacion este abierta: en pausa, el equipo tiene que poder
     // descansar como con cualquier otro programa.
-    despierto.activar(!!estado?.viendo && settings.get('keepAwake', true));
+    viendo = !!estado?.viendo;
+    despierto.activar(viendo && settings.get('keepAwake', true));
 
     // El aviso y la bandeja salen del mismo parte porque el cambio de video ya
     // viene ahi: un canal por cada uno mandaria tres mensajes por pelicula.
@@ -133,22 +138,34 @@ function registerIpc(ctx) {
   // --- Ajustes ------------------------------------------------------------
   ipcMain.handle('settings:all', () => settings.all());
 
-  ipcMain.handle('settings:set', (_e, patch) => {
-    if (!patch || typeof patch !== 'object') return settings.all();
-    settings.merge(patch);
+  ipcMain.handle('settings:set', (_e, recibido) => {
+    // El renderer es la unica fuente de esto, pero tambien es una frontera:
+    // un valor con la forma equivocada se guardaba tal cual y luego no habia
+    // forma de deshacerlo desde el panel. Se descarta y se avisa, en vez de
+    // persistir algo que la interfaz no sabe pintar.
+    const { limpio, descartados } = sanearAjustes(recibido);
+    if (descartados.length) {
+      console.warn('[ajustes] se ignoran valores con forma invalida:', descartados.join(', '));
+    }
+    if (!Object.keys(limpio).length) return settings.all();
+
+    settings.merge(limpio);
     // La bandeja se enciende y se apaga en el acto: si esperase al siguiente
     // arranque, el ajuste pareceria no hacer nada.
-    if (patch.minimizeToTray !== undefined) {
-      bandeja.sincronizar(!!patch.minimizeToTray, {
+    if (limpio.minimizeToTray !== undefined) {
+      bandeja.sincronizar(!!limpio.minimizeToTray, {
         getWindow,
         mandar: mandarOrden,
         salir: () => app.quit(),
       });
     }
-    // Apagar "mantener la pantalla encendida" tiene que soltar el bloqueo ya,
-    // no al siguiente cambio de estado del reproductor.
-    if (patch.keepAwake === false) despierto.activar(false);
-    emitir('settings:changed', patch);
+    // Tocar "mantener la pantalla encendida" se aplica ya, en los dos
+    // sentidos: apagarlo tiene que soltar el bloqueo y encenderlo con un
+    // video en marcha tiene que ponerlo, sin esperar al siguiente play/pausa.
+    if (limpio.keepAwake !== undefined) {
+      despierto.activar(!!limpio.keepAwake && viendo);
+    }
+    emitir('settings:changed', limpio);
     return settings.all();
   });
 
@@ -360,8 +377,16 @@ function registerIpc(ctx) {
   });
 
   ipcMain.handle('subs:read', async (_e, videoId, subId) => {
+    if (!videoId || !subId) {
+      return { ok: false, error: 'no se indico que subtitulo leer', cues: [] };
+    }
     const pista = subsPorVideo.get(videoId)?.find((s) => s.id === subId);
-    if (!pista) return { ok: false, error: 'esa pista ya no esta', cues: [] };
+    if (!pista) {
+      // La lista se leyo al abrir el video; el archivo pudo moverse o
+      // borrarse desde entonces. Decir solo "esa pista ya no esta" dejaba al
+      // usuario sin saber que hacer.
+      return { ok: false, error: 'ese subtitulo ya no esta junto al video; vuelve a abrir el menu', cues: [] };
+    }
     return subtitulos.leer(pista.ruta);
   });
 
