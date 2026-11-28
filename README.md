@@ -30,12 +30,17 @@ copia es 4K o 1080p es justo lo que se mira cuando hay dos del mismo vídeo.
 
 **Subtítulos.** Encuentra los `.srt`, `.vtt`, `.ass` y `.ssa` que acompañan al
 vídeo —al lado, en `Subs/` o en una carpeta con su nombre—, deduce el idioma
-del sufijo y enciende solo el preferido. Se pintan a mano en vez de con el
-`<track>` del navegador, lo que permite retardo ajustable en caliente, tamaño
-de letra propio y que suban cuando aparecen los mandos.
+del sufijo y enciende solo el preferido. Son siempre externos: Chromium no
+expone las pistas incrustadas en el MKV, así que un subtítulo que viva dentro
+del archivo no aparece en el menú. Se pintan a mano en vez de con el `<track>`
+del navegador, lo que permite retardo ajustable en caliente, tamaño de letra
+propio y que suban cuando aparecen los mandos. De los ASS/SSA se conservan los
+tiempos y el texto; la tipografía y las posiciones se pierden a propósito,
+porque respetarlas sería un motor de renderizado entero.
 
-**Pistas de audio.** Cuando un MKV trae castellano e inglés, se cambia de una
-a otra desde la barra.
+**Pistas de audio.** Cuando un MKV trae castellano e inglés y Chromium expone
+las pistas, se cambia de una a otra desde la barra; si no las expone, el
+selector no aparece en vez de quedarse vacío.
 
 **Continuar donde lo dejaste.** Guarda la posición de cada vídeo y arranca
 ahí, con un aviso discreto arriba a la derecha por si querías empezar de cero.
@@ -44,9 +49,9 @@ lo visto sobre cada miniatura.
 
 **Y lo de siempre.** Cola de reproducción, favoritos, listas, búsqueda,
 aleatorio y repetición, mini reproductor flotante 16:9, pantalla completa,
-velocidad de 0,25x a 3x, teclado completo, teclas multimedia, botones en la
-miniatura de la barra de tareas, bandeja, y el color del vidrio sacado del
-fotograma de lo que estés viendo.
+velocidad de 0,5x a 2x en el menú y de 0,25x a 3x con el teclado, teclado
+completo, teclas multimedia, botones en la miniatura de la barra de tareas,
+bandeja, y el color del vidrio sacado del fotograma de lo que estés viendo.
 
 **Semáforo de macOS.** La barra de título deja atrás los botones de Windows:
 tres luces —cerrar, minimizar y maximizar— a la izquierda, con su glifo al
@@ -72,9 +77,9 @@ Un archivo con vídeo compatible y audio AC3 **se ve pero no suena**. Es el
 caso raro que más despista, así que la aplicación lo dice en Ajustes en vez de
 dejarte pensando que está rota.
 
-Por eso la lista de extensiones deja fuera a propósito `.avi`, `.wmv`, `.flv`
-y `.mpg`: anunciarlas solo serviría para verlas en la biblioteca y que luego
-dieran pantalla negra.
+Por eso la lista de extensiones deja fuera a propósito `.avi`, `.wmv`, `.flv`,
+`.mpg` y `.ts`: anunciarlas solo serviría para verlas en la biblioteca y que
+luego dieran pantalla negra.
 
 ---
 
@@ -107,8 +112,9 @@ La rueda del ratón sobre la imagen cambia el volumen.
 ## Cómo está hecho
 
 Electron, sin dependencias de tiempo de ejecución. Todo lo que hace falta —el
-contenedor del icono, el análisis de nombres, los tres parsers de subtítulos,
-la extracción de color, la lista virtualizada— está escrito en el repositorio.
+contenedor del icono, el análisis de nombres, los lectores de SRT, VTT y
+ASS/SSA, la extracción de color, la lista virtualizada— está escrito en el
+repositorio.
 
 ### El vidrio
 
@@ -122,8 +128,8 @@ opaco. De ahí las tres reglas que sostienen el tema:
 - solo se tintan las superficies que no se solapan entre sí, o las veladuras
   se suman y el resultado tira a gris.
 
-`styles/acrylic.css` tiene tres perillas —transparencia, tinte y acento— y
-todo lo demás se deriva de ellas.
+`src/renderer/styles/acrylic.css` tiene tres perillas —transparencia, tinte y
+acento— y todo lo demás se deriva de ellas.
 
 ### El reparto entre procesos
 
@@ -143,8 +149,9 @@ y devuelve duración, tamaño y un fotograma.
 `reele://app` para la interfaz (sobre `file://` Chromium bloquea los módulos
 ES), `reele-file://local` para los archivos del disco —con soporte de rangos,
 sin el cual saltar en una película de 4 GB la descargaría entera primero— y
-`reele-thumb://cache` para los fotogramas. Ninguno sirve nada que no esté bajo
-una carpeta autorizada.
+`reele-thumb://cache` para los fotogramas. `reele-file` solo sirve rutas
+autorizadas —carpetas de la biblioteca y archivos abiertos sueltos—; los otros
+dos se limitan a la interfaz y a la caché de miniaturas.
 
 ---
 
@@ -154,11 +161,18 @@ una carpeta autorizada.
 npm ci
 npm start        # abre la aplicación
 npm run dev      # además, herramientas de desarrollo y consola en el terminal
+npm test         # pruebas del proceso principal con node:test
 npm run icono    # redibuja build/icon.ico desde el código
 npm run dist     # instalador NSIS en dist/
 ```
 
-Ver [INSTALAR.md](INSTALAR.md) para instalarlo y ponerlo como reproductor
+Las pruebas no necesitan Electron instalado: las que tocan módulos de Electron
+lo sustituyen por un doble (`test/ipc.test.js`). No hay linter ni typecheck
+aparte; el proyecto es JavaScript sin paso de compilación.
+
+Ver [docs/arquitectura.md](docs/arquitectura.md) para el mapa de módulos y las
+convenciones que conviene respetar al tocar el código, y
+[INSTALAR.md](INSTALAR.md) para instalarlo y ponerlo como reproductor
 predeterminado.
 
 ---
