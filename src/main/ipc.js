@@ -101,6 +101,10 @@ function registerIpc(ctx) {
   });
 
   let ultimaVentana = null;
+  // Lo ultimo que conto el reproductor. Sin esto, encender "mantener la
+  // pantalla encendida" con un video en marcha no hacia nada hasta el
+  // siguiente play o pausa, porque este parte solo llega al cambiar de estado.
+  let viendo = false;
   ipcMain.on('player:state', (_e, estado) => {
     const win = getWindow();
     if (!win || win.isDestroyed()) return;
@@ -116,7 +120,8 @@ function registerIpc(ctx) {
     // El bloqueo de apagado de pantalla se ata a que haya algo en marcha, no
     // a que la aplicacion este abierta: en pausa, el equipo tiene que poder
     // descansar como con cualquier otro programa.
-    despierto.activar(!!estado?.viendo && settings.get('keepAwake', true));
+    viendo = !!estado?.viendo;
+    despierto.activar(viendo && settings.get('keepAwake', true));
 
     // El aviso y la bandeja salen del mismo parte porque el cambio de video ya
     // viene ahi: un canal por cada uno mandaria tres mensajes por pelicula.
@@ -145,9 +150,12 @@ function registerIpc(ctx) {
         salir: () => app.quit(),
       });
     }
-    // Apagar "mantener la pantalla encendida" tiene que soltar el bloqueo ya,
-    // no al siguiente cambio de estado del reproductor.
-    if (patch.keepAwake === false) despierto.activar(false);
+    // Tocar "mantener la pantalla encendida" se aplica ya, en los dos
+    // sentidos: apagarlo tiene que soltar el bloqueo y encenderlo con un
+    // video en marcha tiene que ponerlo, sin esperar al siguiente play/pausa.
+    if (patch.keepAwake !== undefined) {
+      despierto.activar(!!patch.keepAwake && viendo);
+    }
     emitir('settings:changed', patch);
     return settings.all();
   });
