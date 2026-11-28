@@ -18,7 +18,7 @@ const {
 const protocols = require('./protocols');
 const miniaturas = require('./miniaturas');
 const subtitulos = require('./subtitulos');
-const { VIDEO_EXTENSIONS, SUBTITLE_EXTENSIONS, VELOCIDADES } = require('./defaults');
+const { VIDEO_EXTENSIONS, SUBTITLE_EXTENSIONS, VELOCIDADES, sanearAjustes } = require('./defaults');
 
 /**
  * Registra los handlers del proceso principal.
@@ -138,13 +138,22 @@ function registerIpc(ctx) {
   // --- Ajustes ------------------------------------------------------------
   ipcMain.handle('settings:all', () => settings.all());
 
-  ipcMain.handle('settings:set', (_e, patch) => {
-    if (!patch || typeof patch !== 'object') return settings.all();
-    settings.merge(patch);
+  ipcMain.handle('settings:set', (_e, recibido) => {
+    // El renderer es la unica fuente de esto, pero tambien es una frontera:
+    // un valor con la forma equivocada se guardaba tal cual y luego no habia
+    // forma de deshacerlo desde el panel. Se descarta y se avisa, en vez de
+    // persistir algo que la interfaz no sabe pintar.
+    const { limpio, descartados } = sanearAjustes(recibido);
+    if (descartados.length) {
+      console.warn('[ajustes] se ignoran valores con forma invalida:', descartados.join(', '));
+    }
+    if (!Object.keys(limpio).length) return settings.all();
+
+    settings.merge(limpio);
     // La bandeja se enciende y se apaga en el acto: si esperase al siguiente
     // arranque, el ajuste pareceria no hacer nada.
-    if (patch.minimizeToTray !== undefined) {
-      bandeja.sincronizar(!!patch.minimizeToTray, {
+    if (limpio.minimizeToTray !== undefined) {
+      bandeja.sincronizar(!!limpio.minimizeToTray, {
         getWindow,
         mandar: mandarOrden,
         salir: () => app.quit(),
@@ -153,10 +162,10 @@ function registerIpc(ctx) {
     // Tocar "mantener la pantalla encendida" se aplica ya, en los dos
     // sentidos: apagarlo tiene que soltar el bloqueo y encenderlo con un
     // video en marcha tiene que ponerlo, sin esperar al siguiente play/pausa.
-    if (patch.keepAwake !== undefined) {
-      despierto.activar(!!patch.keepAwake && viendo);
+    if (limpio.keepAwake !== undefined) {
+      despierto.activar(!!limpio.keepAwake && viendo);
     }
-    emitir('settings:changed', patch);
+    emitir('settings:changed', limpio);
     return settings.all();
   });
 
@@ -368,8 +377,16 @@ function registerIpc(ctx) {
   });
 
   ipcMain.handle('subs:read', async (_e, videoId, subId) => {
+    if (!videoId || !subId) {
+      return { ok: false, error: 'no se indico que subtitulo leer', cues: [] };
+    }
     const pista = subsPorVideo.get(videoId)?.find((s) => s.id === subId);
-    if (!pista) return { ok: false, error: 'esa pista ya no esta', cues: [] };
+    if (!pista) {
+      // La lista se leyo al abrir el video; el archivo pudo moverse o
+      // borrarse desde entonces. Decir solo "esa pista ya no esta" dejaba al
+      // usuario sin saber que hacer.
+      return { ok: false, error: 'ese subtitulo ya no esta junto al video; vuelve a abrir el menu', cues: [] };
+    }
     return subtitulos.leer(pista.ruta);
   });
 

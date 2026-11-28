@@ -120,4 +120,77 @@ const SUBTITLE_EXTENSIONS = ['.srt', '.vtt', '.ass', '.ssa'];
 /** Velocidades del menu. La de 1 va marcada como "normal". */
 const VELOCIDADES = [0.5, 0.75, 1, 1.25, 1.5, 1.75, 2];
 
-module.exports = { DEFAULT_SETTINGS, VIDEO_EXTENSIONS, SUBTITLE_EXTENSIONS, VELOCIDADES };
+/**
+ * Ajustes que solo admiten un punado de valores.
+ *
+ * El panel solo ofrece estos, pero `settings:set` es una frontera: puede
+ * llegar cualquier cosa de un renderer viejo, de la consola de desarrollo o
+ * de un settings.json editado a mano. Guardado tal cual, un
+ * `backdrop: 'acrilico'` dejaba la ventana sin vidrio y se quedaba asi en
+ * cada arranque, sin decir por que.
+ */
+const OPCIONES_CERRADAS = {
+  backdrop: ['acrylic', 'acrylic-always', 'mica', 'tabbed', 'none'],
+  repeat: ['off', 'all', 'one'],
+  encaje: ['contain', 'cover'],
+  sortDir: ['asc', 'desc'],
+  view: ['videos', 'seguir', 'favoritos'],
+};
+
+/** Ajustes que son una lista de textos (rutas o ids). */
+const LISTAS_DE_TEXTO = ['folders', 'hiddenTracks'];
+
+/**
+ * Deja pasar solo lo que tiene la forma que espera el resto del programa.
+ *
+ * Devuelve el parche limpio y las claves descartadas, para poder avisar en
+ * consola: un ajuste que se ignora en silencio es un fallo que nadie
+ * encuentra despues. Las claves que no estan en `DEFAULT_SETTINGS` pasan tal
+ * cual, para no romper a quien anada una sin tocar esto.
+ */
+function sanearAjustes(patch) {
+  if (!patch || typeof patch !== 'object' || Array.isArray(patch)) {
+    return { limpio: {}, descartados: [] };
+  }
+
+  const limpio = {};
+  const descartados = [];
+  for (const [clave, valor] of Object.entries(patch)) {
+    if (esValido(clave, valor)) limpio[clave] = valor;
+    else descartados.push(clave);
+  }
+  return { limpio, descartados };
+}
+
+function esValido(clave, valor) {
+  // Clave desconocida: no hay con que compararla, asi que no se toca.
+  if (!(clave in DEFAULT_SETTINGS)) return true;
+
+  if (clave === 'bounds') {
+    return valor === null || (typeof valor === 'object' && !Array.isArray(valor));
+  }
+  if (LISTAS_DE_TEXTO.includes(clave)) {
+    return Array.isArray(valor) && valor.every((v) => typeof v === 'string' && v.trim() !== '');
+  }
+  if (OPCIONES_CERRADAS[clave]) {
+    return typeof valor === 'string' && OPCIONES_CERRADAS[clave].includes(valor);
+  }
+
+  // El resto se valida por el tipo del valor de fabrica. Un `volume: "0.8"`
+  // o un `subtitleSize: null` se colaban y dejaban ajustes que no se podian
+  // deshacer desde el panel.
+  const esperado = DEFAULT_SETTINGS[clave];
+  if (typeof esperado === 'boolean') return typeof valor === 'boolean';
+  if (typeof esperado === 'number') return typeof valor === 'number' && Number.isFinite(valor);
+  if (typeof esperado === 'string') return typeof valor === 'string';
+  return true;
+}
+
+module.exports = {
+  DEFAULT_SETTINGS,
+  VIDEO_EXTENSIONS,
+  SUBTITLE_EXTENSIONS,
+  VELOCIDADES,
+  OPCIONES_CERRADAS,
+  sanearAjustes,
+};

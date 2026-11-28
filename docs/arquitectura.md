@@ -148,7 +148,10 @@ Datos persistentes en `%APPDATA%\Reele` (o `REELE_USER_DATA` si está definida):
   `aplicarAjustes()` de `boot.js` si afecta al DOM, o en el módulo que
   corresponda. Si tiene efecto inmediato en el principal (bandeja, pantalla,
   ventana), aplícalo también en `settings:set` de `ipc.js`; si no, el
-  interruptor parecerá no hacer nada hasta el reinicio.
+  interruptor parecerá no hacer nada hasta el reinicio. `settings:set` valida
+  la forma con `sanearAjustes()` usando el tipo del valor de fábrica: si el
+  ajuste es una lista cerrada, añádela a `OPCIONES_CERRADAS` o sus valores se
+  descartarán con un aviso en consola.
 - **Un canal IPC:** handler en `ipc.js`, método en `preload.js` y llamada en
   el renderer. Usa `invoke` para preguntas y `send` para avisos frecuentes o
   sin respuesta.

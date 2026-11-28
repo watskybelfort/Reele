@@ -5,7 +5,7 @@ const path = require('node:path');
 const { app, BrowserWindow } = require('electron');
 
 const { JsonStore } = require('./store');
-const { DEFAULT_SETTINGS, VIDEO_EXTENSIONS } = require('./defaults');
+const { DEFAULT_SETTINGS, VIDEO_EXTENSIONS, sanearAjustes } = require('./defaults');
 const { createMainWindow, setMiniPlayer } = require('./window');
 const { registerIpc, paraCliente } = require('./ipc');
 const protocols = require('./protocols');
@@ -89,6 +89,20 @@ function main() {
       path.join(app.getPath('userData'), 'settings.json'),
       DEFAULT_SETTINGS,
     );
+
+    /*
+     * El archivo se puede editar a mano, y entonces no hay nadie validando.
+     * Un `folders` como texto hace que el renderer reviente al pintar el
+     * lateral (`carpetas.map` de una cadena) y que el fallo se repita en cada
+     * arranque. Los valores con forma invalida vuelven a los de fabrica, con
+     * un aviso en consola de que claves eran.
+     */
+    const { descartados } = sanearAjustes(settings.all());
+    if (descartados.length) {
+      console.warn('[ajustes] valores invalidos en settings.json, se usan los de fabrica:', descartados.join(', '));
+      for (const clave of descartados) settings.set(clave, DEFAULT_SETTINGS[clave]);
+      settings.save();
+    }
 
     registerHandlers();
 

@@ -22,6 +22,7 @@ export const PASO_RETARDO = 250;
 export function crearSubtitulos(player, opciones = {}) {
   const capa = $('#escenario-subs');
   const escenario = $('#escenario');
+  const error = $('#escenario-error');
 
   let pistas = [];
   let activaId = null;
@@ -34,7 +35,32 @@ export function crearSubtitulos(player, opciones = {}) {
   let bucle = 0;
   /** Cambia con cada video: invalida respuestas IPC que llegan tarde. */
   let generacion = 0;
+  /** El aviso de la pantalla es nuestro y se puede quitar al acertar. */
+  let avisoPropio = false;
   const alCambiar = new Set();
+
+  /**
+   * Un subtitulo que no se puede leer tiene que decirlo.
+   *
+   * Antes el clic en el menu cerraba y no pasaba nada: ni subtitulos ni
+   * explicacion. Se usa el aviso de error que ya pinta el escenario, y se
+   * respeta el que haya: si el video no se pudo reproducir, ese problema es
+   * mayor y taparlo con este seria empeorar las cosas.
+   */
+  function avisar(motivo) {
+    if (!error || (!error.hidden && !avisoPropio)) return;
+    error.hidden = false;
+    error.textContent = `No pude poner los subtitulos: ${motivo}.`;
+    avisoPropio = true;
+  }
+
+  function limpiarAviso() {
+    if (!avisoPropio || !error) return;
+    // Solo se quita si el texto sigue siendo el nuestro: si mientras tanto
+    // salio un error de reproduccion, ese no se toca.
+    if (error.textContent.startsWith('No pude poner los subtitulos')) error.hidden = true;
+    avisoPropio = false;
+  }
 
   setTamano(opciones.ajustes?.subtitleSize ?? 100);
 
@@ -165,6 +191,7 @@ export function crearSubtitulos(player, opciones = {}) {
     cues = [];
     indice = -1;
     retardo = 0;
+    limpiarAviso();
     pintarCue(null);
     marcar();
 
@@ -182,11 +209,14 @@ export function crearSubtitulos(player, opciones = {}) {
     // idioma NO se pone otra cualquiera: unos subtitulos en un idioma que no
     // entiendes tapan la imagen sin dar nada a cambio.
     const preferida = elegirAutomatica(pistas, idiomaPreferido);
-    if (preferida && encendidos) await elegir(preferida.id, gen);
+    // La eleccion automatica no avisa: nadie ha pedido esos subtitulos, y un
+    // archivo roto junto al video no debe tapar la pelicula cada vez que se
+    // abre. El aviso queda para cuando la pista la elige una persona.
+    if (preferida && encendidos) await elegir(preferida.id, gen, false);
     return pistas;
   }
 
-  async function elegir(id, gen = generacion) {
+  async function elegir(id, gen = generacion, avisarSiFalla = true) {
     if (!id) {
       activaId = null;
       cues = [];
@@ -201,6 +231,7 @@ export function crearSubtitulos(player, opciones = {}) {
     const res = await window.reele.subtitulos.leer(track.id, id);
     if (gen !== generacion || player.track?.id !== track.id) return null;
     if (!res?.ok || !res.cues.length) {
+      if (avisarSiFalla) avisar(res?.error || 'no se pudo leer el archivo de subtitulos');
       activaId = null;
       cues = [];
       pintarCue(null);
@@ -212,6 +243,7 @@ export function crearSubtitulos(player, opciones = {}) {
     cues = res.cues;
     indice = -1;
     encendidos = true;
+    limpiarAviso();
     refrescar();
     marcar();
     return activaId;

@@ -139,9 +139,32 @@ test('lee un ASS con el orden de campos de su cabecera', async () => {
   assert.equal(res.cues[0].text, 'Linea uno\nLinea dos');
 });
 
-test('un archivo que no existe devuelve ok:false sin lanzar', async () => {
+test('un archivo que no existe devuelve ok:false con un motivo legible', async () => {
   const res = await leer(path.join(dir, 'no-existe.srt'));
 
+  assert.equal(res.ok, false);
+  assert.deepEqual(res.cues, []);
+  // El mensaje crudo de Node ("ENOENT: no such file...") no dice nada util
+  // en castellano; el que se muestra tiene que explicar el caso.
+  assert.match(res.error, /ya no esta/);
+  assert.doesNotMatch(res.error, /ENOENT/);
+});
+
+test('un archivo sin lineas de tiempo no se da por leido', async () => {
+  const ruta = await escribir('Pelicula.srt', 'hola\n\nmundo\n');
+
+  const res = await leer(ruta);
+
+  assert.equal(res.ok, false);
+  assert.deepEqual(res.cues, []);
+  assert.match(res.error, /no tiene lineas/);
+});
+
+test('una ruta que no es texto no lanza al buscar ni al leer', async () => {
+  assert.deepEqual(await buscar(undefined), []);
+  assert.deepEqual(await buscar(''), []);
+
+  const res = await leer(null);
   assert.equal(res.ok, false);
   assert.deepEqual(res.cues, []);
 });

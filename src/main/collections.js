@@ -91,7 +91,9 @@ class Collections {
 
   removeFromPlaylist(id, indice) {
     const lista = this.findPlaylist(id);
-    if (!lista || indice < 0 || indice >= lista.tracks.length) return null;
+    // Sin el entero comprobado, un indice que no es numero (NaN, "2", 1.5)
+    // pasaba los dos limites y `splice` lo interpretaba a su manera.
+    if (!lista || !Number.isInteger(indice) || indice < 0 || indice >= lista.tracks.length) return null;
     lista.tracks.splice(indice, 1);
     lista.updatedAt = Date.now();
     this.persist();
@@ -101,6 +103,9 @@ class Collections {
   movePlaylistTrack(id, desde, hasta) {
     const lista = this.findPlaylist(id);
     if (!lista) return null;
+    // Un `desde` NaN pasaba las comparaciones y `splice(NaN, 1)` mueve el
+    // primer elemento: la lista se reordenaba sola sin que nadie lo pidiera.
+    if (!Number.isInteger(desde) || !Number.isInteger(hasta)) return lista;
     if (desde < 0 || desde >= lista.tracks.length) return lista;
     const destino = Math.max(0, Math.min(hasta, lista.tracks.length - 1));
     const [pieza] = lista.tracks.splice(desde, 1);
