@@ -24,10 +24,6 @@ class Collections {
 
   // --- Favoritos ------------------------------------------------------------
 
-  isFavorite(id) {
-    return this.favorites.has(id);
-  }
-
   toggleFavorite(id) {
     if (!id) return false;
     if (this.favorites.has(id)) this.favorites.delete(id);

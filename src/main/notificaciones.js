@@ -5,6 +5,7 @@ const path = require('node:path');
 const { Notification } = require('electron');
 
 const protocols = require('./protocols');
+const { etiquetaEpisodio } = require('./nombres');
 
 /**
  * Aviso al empezar un video.
@@ -35,11 +36,6 @@ let avisado = null;
 
 /** El aviso vivo, para cerrarlo cuando llega el siguiente. */
 let vivo = null;
-
-function reiniciar() {
-  avisado = null;
-  cerrarVivo();
-}
 
 function cerrarVivo() {
   if (!vivo) return;
@@ -87,13 +83,6 @@ function avisarDeVideo(win, track, { activo = true, viendo = true } = {}) {
   return true;
 }
 
-function etiquetaEpisodio(track) {
-  if (!track.season && !track.episode) return null;
-  const s = String(track.season ?? 1).padStart(2, '0');
-  const e = String(track.episode ?? 1).padStart(2, '0');
-  return `S${s}E${e}`;
-}
-
 /** El fotograma ya extraido. Si no esta, el aviso sale con el icono de la app. */
 function rutaDeMiniatura(track) {
   if (!track.thumb) return null;
@@ -103,4 +92,4 @@ function rutaDeMiniatura(track) {
   return fs.existsSync(completa) ? completa : null;
 }
 
-module.exports = { avisarDeVideo, reiniciar, rutaDeMiniatura };
+module.exports = { avisarDeVideo };

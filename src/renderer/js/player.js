@@ -15,6 +15,7 @@
  */
 
 import { crearEmisor } from './emitter.js';
+import { clamp } from './dom.js';
 
 export class Player {
   constructor(video) {
@@ -266,10 +267,6 @@ export class Player {
     this.video.muted = this.muted;
     this.video.volume = this.volume * this.volume;
   }
-}
-
-function clamp(v, min, max) {
-  return v < min ? min : v > max ? max : v;
 }
 
 const ERRORES = {

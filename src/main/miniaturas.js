@@ -1,6 +1,5 @@
 'use strict';
 
-const fs = require('node:fs');
 const fsp = require('node:fs/promises');
 const path = require('node:path');
 const crypto = require('node:crypto');
@@ -88,14 +87,4 @@ async function limpiar(vivos) {
   return borrados;
 }
 
-/** Solo para pruebas: cuantos archivos hay en la cache. */
-function cuantas() {
-  const dir = protocols.getThumbDir();
-  try {
-    return dir ? fs.readdirSync(dir).length : 0;
-  } catch {
-    return 0;
-  }
-}
-
-module.exports = { guardar, limpiar, cuantas };
+module.exports = { guardar, limpiar };

@@ -120,7 +120,3 @@ function colocar(nodo, ancla, x, y) {
   nodo.style.setProperty('left', `${Math.round(izquierda)}px`);
   nodo.style.setProperty('top', `${Math.round(arriba)}px`);
 }
-
-export function hayMenuAbierto() {
-  return !!abierto;
-}
