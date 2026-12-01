@@ -47,7 +47,7 @@ No hay linter ni typecheck aparte. La red de seguridad son las pruebas de
 | `progreso.js` | Posición de cada video, mínimo para reanudar, margen de visto y volcado cada 15 s. |
 | `collections.js` | Favoritos y listas, indexados por id de video. |
 | `store.js` | `JsonStore`: JSON con escritura diferida y atómica mediante temporal + `rename`. |
-| `defaults.js` | Ajustes por defecto, extensiones de vídeo y subtítulos, y velocidades del menú. |
+| `defaults.js` | Ajustes por defecto, extensiones de vídeo y subtítulos, velocidades del menú y `sanearAjustes()` con sus listas cerradas (`OPCIONES_CERRADAS`). |
 | `despierto.js` | Bloqueo de apagado de pantalla con `powerSaveBlocker`. |
 | `taskbar.js` | Botones y distintivo de estado sobre el icono de la barra de tareas (sin barra de progreso, a propósito). |
 | `bandeja.js` | Icono y menú de la bandeja del sistema. |
