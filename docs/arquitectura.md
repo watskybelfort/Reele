@@ -47,7 +47,7 @@ No hay linter ni typecheck aparte. La red de seguridad son las pruebas de
 | `progreso.js` | Posición de cada video, mínimo para reanudar, margen de visto y volcado cada 15 s. |
 | `collections.js` | Favoritos y listas, indexados por id de video. |
 | `store.js` | `JsonStore`: JSON con escritura diferida y atómica mediante temporal + `rename`. |
-| `defaults.js` | Ajustes por defecto, extensiones de vídeo y subtítulos, y velocidades del menú. |
+| `defaults.js` | Ajustes por defecto, extensiones de vídeo y subtítulos, velocidades del menú y `sanearAjustes()` con sus listas cerradas (`OPCIONES_CERRADAS`). |
 | `despierto.js` | Bloqueo de apagado de pantalla con `powerSaveBlocker`. |
 | `taskbar.js` | Botones y distintivo de estado sobre el icono de la barra de tareas (sin barra de progreso, a propósito). |
 | `bandeja.js` | Icono y menú de la bandeja del sistema. |
@@ -83,7 +83,12 @@ No hay linter ni typecheck aparte. La red de seguridad son las pruebas de
 ### Pruebas y herramientas
 
 - `test/ipc.test.js`: ejercita los canales reales de `ipc.js` sustituyendo
-  Electron con un doble mediante `Module._load`. Cubre el bloqueo de pantalla.
+  Electron con un doble mediante `Module._load`. Cubre el bloqueo de pantalla
+  y que `backdrop:apply` ignore un modo de vidrio que no existe.
+- `test/ajustes.test.js`: validación de ajustes con `sanearAjustes()` (tipos,
+  opciones cerradas, `folders`, `bounds`, claves desconocidas).
+- `test/collections.test.js`: índices inválidos (`NaN`, decimales, texto) al
+  mover o quitar pistas de una lista.
 - `test/subtitulos.test.js`: escribe archivos reales en una carpeta temporal y
   prueba búsqueda, etiquetas de idioma y lectura de SRT/VTT/ASS.
 - `tools/`: script nativo de acrílico, captura de ventana, registro como
