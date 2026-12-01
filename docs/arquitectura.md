@@ -83,7 +83,12 @@ No hay linter ni typecheck aparte. La red de seguridad son las pruebas de
 ### Pruebas y herramientas
 
 - `test/ipc.test.js`: ejercita los canales reales de `ipc.js` sustituyendo
-  Electron con un doble mediante `Module._load`. Cubre el bloqueo de pantalla.
+  Electron con un doble mediante `Module._load`. Cubre el bloqueo de pantalla
+  y que `backdrop:apply` ignore un modo de vidrio que no existe.
+- `test/ajustes.test.js`: validación de ajustes con `sanearAjustes()` (tipos,
+  opciones cerradas, `folders`, `bounds`, claves desconocidas).
+- `test/collections.test.js`: índices inválidos (`NaN`, decimales, texto) al
+  mover o quitar pistas de una lista.
 - `test/subtitulos.test.js`: escribe archivos reales en una carpeta temporal y
   prueba búsqueda, etiquetas de idioma y lectura de SRT/VTT/ASS.
 - `tools/`: script nativo de acrílico, captura de ventana, registro como
