@@ -170,3 +170,14 @@ test('con keepAwake apagado, reproducir no bloquea', () => {
 
   assert.equal(despierto.activo(), false);
 });
+
+test('backdrop:apply ignora un modo que no existe', () => {
+  const { settings } = montar();
+  settings.set('backdrop', 'mica');
+
+  manejadores.get('backdrop:apply')(null, 'acrilico');
+  assert.equal(settings.get('backdrop'), 'mica');
+
+  manejadores.get('backdrop:apply')(null, 'tabbed');
+  assert.equal(settings.get('backdrop'), 'tabbed');
+});

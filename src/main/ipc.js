@@ -173,7 +173,15 @@ function registerIpc(ctx) {
   ipcMain.handle('backdrop:apply', (_e, mode) => {
     const win = getWindow();
     if (!win || win.isDestroyed()) return null;
-    if (mode) settings.set('backdrop', mode);
+    // Mismo filtro que `settings:set`: un modo que no existe se guardaba tal
+    // cual y la ventana se quedaba sin vidrio en cada arranque.
+    if (mode) {
+      if (sanearAjustes({ backdrop: mode }).limpio.backdrop !== undefined) {
+        settings.set('backdrop', mode);
+      } else {
+        console.warn('[ajustes] se ignora un backdrop invalido:', mode);
+      }
+    }
     return applyBackdrop(win, settings);
   });
 
