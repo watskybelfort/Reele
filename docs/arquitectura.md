@@ -75,6 +75,7 @@ No hay linter ni typecheck aparte. La red de seguridad son las pruebas de
 | `js/cola.js` | Panel de la cola de reproducción. |
 | `js/paleta.js` | Tinte y acento a partir del fotograma de portada. |
 | `js/sondeo.js` | Abre cada video para obtener duración, tamaño y miniatura. |
+| `js/errores.js` | Mensajes de `MediaError` (códigos 1–4), compartidos por el motor y el sondeo. |
 | `js/sistema.js` | Teclas multimedia y `MediaSession`. |
 | `js/titlebar.js` | Semáforo de la barra de título. |
 | `js/dom.js`, `emitter.js`, `menu.js`, `dialogo.js`, `colecciones.js` | Utilidades compartidas de DOM, eventos, menús y colecciones. |
@@ -96,6 +97,10 @@ No hay linter ni typecheck aparte. La red de seguridad son las pruebas de
 - `test/progreso.test.js`: márgenes de «continuar donde lo dejaste»
   (mínimo, cerca del final, clips cortos, volver al principio), orden de
   «Seguir viendo» y poda de entradas que ya no están en la biblioteca.
+- `test/player.test.mjs`: el motor de vídeo con un `<video>` de mentira, sin
+  DOM ni Electron. Fija el salto al principio con el vídeo ya avanzado y antes
+  de los metadatos, la cancelación del salto pendiente de reanudar, los límites
+  del salto (mitad, final, cero) y que sin pista cargada no hace nada.
 - `test/nombres.test.js`: de nombre de archivo a título, año, temporada y
   episodio, incluyendo puntos que no son separador y el respaldo por el
   nombre del capítulo.
@@ -154,6 +159,12 @@ Datos persistentes en `%APPDATA%\Reele` (o `REELE_USER_DATA` si está definida):
   caminos y se suelta al salir.
 - **El mini reproductor es 16:9 sobre el ancho real**, incluida la barra de
   título. No vuelvas a `setAspectRatio` a secas.
+- **Un salto explícito al principio mueve el cabezal.** `_situar()` ignora el
+  cero a propósito (un vídeo recién cargado ya empieza ahí), así que `seek(0)`
+  lo trata aparte: pone `currentTime = 0` si ya hay metadatos y cancela el
+  `_pendiente` de reanudar. Sin eso, «Anterior», la tecla `0`, la barra en el
+  extremo izquierdo y «Empezar de cero» no hacen nada. Lo fija
+  `test/player.test.mjs`.
 
 ## Al añadir algo
 
@@ -175,7 +186,8 @@ Datos persistentes en `%APPDATA%\Reele` (o `REELE_USER_DATA` si está definida):
   renderer va a cargar imágenes, medios o `fetch`.
 - **Un dato persistente:** `JsonStore` propio, versión en el JSON, guardado en
   `cerrar()` de `main.js` y poda cuando la biblioteca cambie.
-- **Una prueba:** archivo `*.test.js` en `test/` con `node:test`. Si el módulo
+- **Una prueba:** archivo `*.test.js` en `test/` con `node:test` (o
+  `*.test.mjs` si el módulo del renderer usa `import`). Si el módulo
   requiere Electron, usa el doble de `test/ipc.test.js`; no instales nada
   nuevo para probar.
 
