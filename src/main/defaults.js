@@ -191,6 +191,5 @@ module.exports = {
   VIDEO_EXTENSIONS,
   SUBTITLE_EXTENSIONS,
   VELOCIDADES,
-  OPCIONES_CERRADAS,
   sanearAjustes,
 };

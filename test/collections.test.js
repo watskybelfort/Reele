@@ -26,6 +26,26 @@ function montar() {
   return { colecciones, lista };
 }
 
+test('anadir el mismo id dos veces en la misma llamada no lo duplica', () => {
+  const { colecciones, lista } = montar();
+
+  const res = colecciones.addToPlaylist(lista.id, ['d', 'd']);
+
+  assert.deepEqual(lista.tracks, ['a', 'b', 'c', 'd']);
+  assert.equal(res.anadidos, 1);
+  assert.equal(res.repetidos, 1);
+});
+
+test('anadir un id que ya estaba cuenta como repetido y no lo duplica', () => {
+  const { colecciones, lista } = montar();
+
+  const res = colecciones.addToPlaylist(lista.id, ['a', 'e']);
+
+  assert.deepEqual(lista.tracks, ['a', 'b', 'c', 'e']);
+  assert.equal(res.anadidos, 1);
+  assert.equal(res.repetidos, 1);
+});
+
 test('mover con un indice que no es entero no reordena nada', () => {
   const { colecciones, lista } = montar();
 

@@ -29,14 +29,16 @@ Lo que se descarta no se tira: se guarda como etiqueta, porque saber si una
 copia es 4K o 1080p es justo lo que se mira cuando hay dos del mismo vídeo.
 
 **Subtítulos.** Encuentra los `.srt`, `.vtt`, `.ass` y `.ssa` que acompañan al
-vídeo —al lado, en `Subs/` o en una carpeta con su nombre—, deduce el idioma
-del sufijo y enciende solo el preferido. Son siempre externos: Chromium no
-expone las pistas incrustadas en el MKV, así que un subtítulo que viva dentro
-del archivo no aparece en el menú. Se pintan a mano en vez de con el `<track>`
-del navegador, lo que permite retardo ajustable en caliente, tamaño de letra
-propio y que suban cuando aparecen los mandos. De los ASS/SSA se conservan los
-tiempos y el texto; la tipografía y las posiciones se pierden a propósito,
-porque respetarlas sería un motor de renderizado entero.
+vídeo —al lado, en `Subs/` o en una carpeta con su nombre—, se queda solo con
+los que son de ese vídeo (un capítulo no arrastra los de `Capítulo 10` por
+empezar igual), deduce el idioma del sufijo y enciende solo el preferido. Son
+siempre externos: Chromium no expone las pistas incrustadas en el MKV, así
+que un subtítulo que viva dentro del archivo no aparece en el menú. Se pintan
+a mano en vez de con el `<track>` del navegador, lo que permite retardo
+ajustable en caliente, tamaño de letra propio y que suban cuando aparecen los
+mandos. De los ASS/SSA se conservan los tiempos y el texto; la tipografía y
+las posiciones se pierden a propósito, porque respetarlas sería un motor de
+renderizado entero.
 
 **Pistas de audio.** Cuando un MKV trae castellano e inglés y Chromium expone
 las pistas, se cambia de una a otra desde la barra; si no las expone, el
@@ -44,8 +46,9 @@ selector no aparece en vez de quedarse vacío.
 
 **Continuar donde lo dejaste.** Guarda la posición de cada vídeo y arranca
 ahí, con un aviso discreto arriba a la derecha por si querías empezar de cero.
-Lo que dejaste a medias tiene su propia vista en el lateral, con la barrita de
-lo visto sobre cada miniatura.
+Lo que dejaste a medias tiene su propia vista en el lateral, ordenada de lo
+más reciente a lo más antiguo y sin lo que ya terminaste, con la barrita de lo
+visto sobre cada miniatura.
 
 **Y lo de siempre.** Cola de reproducción, favoritos, listas, búsqueda,
 aleatorio y repetición, mini reproductor flotante 16:9, pantalla completa,

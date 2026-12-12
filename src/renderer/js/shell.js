@@ -625,6 +625,11 @@ export function initShell(motor, ajustes, { colecciones } = {}) {
   }
 
   if (VISTAS_FIJAS.has(ajustes.view)) vista = { tipo: ajustes.view };
+  // Al restaurar la vista guardada no pasa por `setVista`, asi que el orden
+  // fijado arriba (el del ajuste `sortBy`) seguia puesto. En "Seguir viendo"
+  // eso ordenaba por titulo y rompia la regla de la vista: lo mas reciente
+  // primero, que es justo el orden que trae `seguirViendo`.
+  if (ORDEN_PROPIO.has(vista.tipo)) lista.setOrden('ninguno');
 
   return {
     lista,

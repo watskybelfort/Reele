@@ -17,6 +17,8 @@
  * le pasa la tecla a ese.
  */
 
+import { etiquetaEpisodio } from './dom.js';
+
 export function initSistema(motor, { activo = true } = {}) {
   const barra = initBarraTareas(motor);
   const sesion = initSesionMedios(motor, { activo });
@@ -193,13 +195,6 @@ function initSesionMedios(motor, { activo }) {
   actualizar();
 
   return { setActivo, disponible: true };
-}
-
-function etiquetaEpisodio(track) {
-  if (!track.season && !track.episode) return null;
-  const s = String(track.season ?? 1).padStart(2, '0');
-  const e = String(track.episode ?? 1).padStart(2, '0');
-  return `S${s}E${e}`;
 }
 
 /**

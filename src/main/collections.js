@@ -82,11 +82,23 @@ class Collections {
     // Sin filtrar repetidos, arrastrar la misma carpeta dos veces deja la
     // lista con todo duplicado y sin forma comoda de limpiarlo.
     const ya = new Set(lista.tracks);
-    const nuevos = asArray(trackIds).filter((t) => t && !ya.has(t));
+    const nuevos = [];
+    let repetidos = 0;
+    for (const t of asArray(trackIds)) {
+      // Lo aceptado se marca en el propio conjunto: si no, el mismo id repetido
+      // dentro de esta misma llamada pasaba las dos veces y se anadia duplicado
+      // (el contador decia "0 repetidos" con la lista ya rota).
+      if (!t || ya.has(t)) {
+        repetidos++;
+        continue;
+      }
+      ya.add(t);
+      nuevos.push(t);
+    }
     lista.tracks.push(...nuevos);
     lista.updatedAt = Date.now();
     this.persist();
-    return { lista, anadidos: nuevos.length, repetidos: asArray(trackIds).length - nuevos.length };
+    return { lista, anadidos: nuevos.length, repetidos };
   }
 
   removeFromPlaylist(id, indice) {

@@ -16,6 +16,7 @@
 
 import { crearEmisor } from './emitter.js';
 import { clamp } from './dom.js';
+import { mensajeError } from './errores.js';
 
 export class Player {
   constructor(video) {
@@ -269,14 +270,3 @@ export class Player {
   }
 }
 
-const ERRORES = {
-  1: 'carga cancelada',
-  2: 'error de red',
-  3: 'no se pudo decodificar',
-  4: 'formato no soportado o archivo inaccesible',
-};
-
-function mensajeError(err) {
-  if (!err) return 'error desconocido';
-  return ERRORES[err.code] || err.message || 'error desconocido';
-}

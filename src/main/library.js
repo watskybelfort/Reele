@@ -343,4 +343,4 @@ function seDebeBorrar(ruta, raices, intocables) {
   return raices.some((raiz) => esDentro(raiz, destino));
 }
 
-module.exports = { Library, idDe };
+module.exports = { Library };

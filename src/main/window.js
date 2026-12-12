@@ -315,6 +315,4 @@ module.exports = {
   setMiniPlayer,
   setPantallaCompleta,
   togglePantallaCompleta,
-  runNative,
-  MINI_SIZE,
 };

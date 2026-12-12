@@ -156,6 +156,20 @@ export function plural(n, singular, plural_) {
   return `${n} ${n === 1 ? singular : plural_}`;
 }
 
+/**
+ * 'S02E07' para ensenar junto al titulo. Null si no es un episodio.
+ *
+ * Va aqui y no en cada vista porque la etiqueta sale en la lista, en el
+ * transporte y en el panel del sistema: tres copias de la misma cuenta
+ * acabarian ensenando tres formatos distintos.
+ */
+export function etiquetaEpisodio(track) {
+  if (!track.season && !track.episode) return null;
+  const s = String(track.season ?? 1).padStart(2, '0');
+  const e = String(track.episode ?? 1).padStart(2, '0');
+  return `S${s}E${e}`;
+}
+
 export function clamp(v, min, max) {
   return v < min ? min : v > max ? max : v;
 }

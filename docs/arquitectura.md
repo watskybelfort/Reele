@@ -43,9 +43,9 @@ No hay linter ni typecheck aparte. La red de seguridad son las pruebas de
 | `protocols.js` | Esquemas `reele:`, `reele-file:` y `reele-thumb:`; servido con rangos, autorización de rutas y MIME. |
 | `library.js` | Escaneo incremental, ids estables, borrado de fantasmas, archivos sueltos y enriquecido tras el sondeo. |
 | `nombres.js` | De nombre de archivo a título, año, temporada, episodio y etiquetas técnicas. |
-| `subtitulos.js` | Búsqueda de subtítulos externos, etiquetas de idioma y lectura de SRT/VTT/ASS/SSA. |
-| `progreso.js` | Posición de cada video, mínimo para reanudar, margen de visto y volcado cada 15 s. |
-| `collections.js` | Favoritos y listas, indexados por id de video. |
+| `subtitulos.js` | Búsqueda de subtítulos externos, etiquetas de idioma y lectura de SRT/VTT/ASS/SSA. Solo acepta los que continúan el nombre del vídeo con un separador o viven en su propia carpeta. |
+| `progreso.js` | Posición de cada video, mínimo para reanudar, margen de visto, orden de «Seguir viendo» por lo más reciente y volcado cada 15 s. |
+| `collections.js` | Favoritos y listas, indexados por id de video; al añadir descarta los repetidos, también dentro de la misma tanda. |
 | `store.js` | `JsonStore`: JSON con escritura diferida y atómica mediante temporal + `rename`. |
 | `defaults.js` | Ajustes por defecto, extensiones de vídeo y subtítulos, velocidades del menú y `sanearAjustes()` con sus listas cerradas (`OPCIONES_CERRADAS`). |
 | `despierto.js` | Bloqueo de apagado de pantalla con `powerSaveBlocker`. |
@@ -88,9 +88,17 @@ No hay linter ni typecheck aparte. La red de seguridad son las pruebas de
 - `test/ajustes.test.js`: validación de ajustes con `sanearAjustes()` (tipos,
   opciones cerradas, `folders`, `bounds`, claves desconocidas).
 - `test/collections.test.js`: índices inválidos (`NaN`, decimales, texto) al
-  mover o quitar pistas de una lista.
+  mover o quitar pistas de una lista, y que añadir un id repetido —en la misma
+  llamada o ya presente— no lo duplique y cuente como repetido.
 - `test/subtitulos.test.js`: escribe archivos reales en una carpeta temporal y
-  prueba búsqueda, etiquetas de idioma y lectura de SRT/VTT/ASS.
+  prueba búsqueda, etiquetas de idioma, que un capítulo no se lleve los
+  subtítulos de otro por compartir prefijo y la lectura de SRT/VTT/ASS.
+- `test/progreso.test.js`: márgenes de «continuar donde lo dejaste»
+  (mínimo, cerca del final, clips cortos, volver al principio), orden de
+  «Seguir viendo» y poda de entradas que ya no están en la biblioteca.
+- `test/nombres.test.js`: de nombre de archivo a título, año, temporada y
+  episodio, incluyendo puntos que no son separador y el respaldo por el
+  nombre del capítulo.
 - `tools/`: script nativo de acrílico, captura de ventana, registro como
   aplicación predeterminada y generación del icono.
 

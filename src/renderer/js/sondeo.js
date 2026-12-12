@@ -12,6 +12,8 @@
  * entrecorte mientras la biblioteca "trabaja".
  */
 
+import { mensajeError } from './errores.js';
+
 /** Ancho de la miniatura. 480 se ve nitida en la lista y pesa unos 25 KB. */
 const ANCHO_MINIATURA = 480;
 
@@ -202,16 +204,4 @@ function conLimite(promesa, ms) {
 
 function esperar(ms) {
   return new Promise((resolve) => setTimeout(resolve, ms));
-}
-
-const ERRORES = {
-  1: 'carga cancelada',
-  2: 'error de red',
-  3: 'no se pudo decodificar',
-  4: 'formato no soportado o archivo inaccesible',
-};
-
-function mensajeError(err) {
-  if (!err) return 'error desconocido';
-  return ERRORES[err.code] || err.message || 'error desconocido';
 }
