@@ -91,6 +91,12 @@ No hay linter ni typecheck aparte. La red de seguridad son las pruebas de
   mover o quitar pistas de una lista.
 - `test/subtitulos.test.js`: escribe archivos reales en una carpeta temporal y
   prueba búsqueda, etiquetas de idioma y lectura de SRT/VTT/ASS.
+- `test/progreso.test.js`: márgenes de «continuar donde lo dejaste»
+  (mínimo, cerca del final, clips cortos), orden de «Seguir viendo» y poda de
+  entradas que ya no están en la biblioteca.
+- `test/nombres.test.js`: de nombre de archivo a título, año, temporada y
+  episodio, incluyendo puntos que no son separador y el respaldo por el
+  nombre del capítulo.
 - `tools/`: script nativo de acrílico, captura de ventana, registro como
   aplicación predeterminada y generación del icono.
 

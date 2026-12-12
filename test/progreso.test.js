@@ -1,0 +1,107 @@
+'use strict';
+
+/**
+ * Donde se quedo cada video y que entra en "Seguir viendo".
+ *
+ * Es el dato mas fragil de la app: la biblioteca se rehace en cada escaneo,
+ * pero la posicion no se puede recuperar. Estas pruebas fijan los dos
+ * margenes (por debajo del minimo no hay nada que reanudar; cerca del final
+ * se da por visto) y el orden de la lista, que es lo que el usuario ve.
+ */
+
+const { test, afterEach } = require('node:test');
+const assert = require('node:assert/strict');
+
+const { Progreso } = require('../src/main/progreso');
+
+/** Instancias para apagar el volcado diferido y no dejar timers vivos. */
+const creados = [];
+
+function montar(ajustes = {}) {
+  const datos = {};
+  const store = {
+    get: (clave, porDefecto) => (clave in datos ? datos[clave] : porDefecto),
+    merge: (patch) => Object.assign(datos, patch),
+    save() {},
+  };
+  const cfg = { resumeMinSeconds: 60, resumeEndMargin: 90, ...ajustes };
+  const progreso = new Progreso(store, {
+    get: (clave, porDefecto) => (clave in cfg ? cfg[clave] : porDefecto),
+  });
+  creados.push(progreso);
+  return { progreso, datos };
+}
+
+afterEach(() => {
+  for (const p of creados.splice(0)) {
+    if (p._timer) clearTimeout(p._timer);
+    p._timer = null;
+  }
+});
+
+test('por debajo del minimo no hay nada que reanudar', () => {
+  const { progreso } = montar();
+
+  assert.equal(progreso.guardar('a', 30, 600), null);
+  assert.equal(progreso.de('a'), null);
+  assert.deepEqual(progreso.seguirViendo(), []);
+});
+
+test('volver al principio quita la marca anterior', () => {
+  const { progreso } = montar();
+  progreso.guardar('a', 300, 600);
+  assert.ok(progreso.de('a'));
+
+  // Retroceder a proposito tambien es una decision: no debe volver a saltar
+  // al minuto cinco en el siguiente arranque.
+  assert.equal(progreso.guardar('a', 0, 600), null);
+  assert.equal(progreso.de('a'), null);
+});
+
+test('cerca del final se da por visto y sale de seguir viendo', () => {
+  const { progreso } = montar();
+  progreso.guardar('a', 120, 600);
+  assert.deepEqual(progreso.seguirViendo(), ['a']);
+
+  const entrada = progreso.guardar('a', 590, 600);
+
+  assert.equal(entrada.visto, true);
+  assert.deepEqual(progreso.seguirViendo(), []);
+  // La barra llena es como se lee "esto ya lo viste".
+  assert.equal(progreso.fracciones().a, 1);
+});
+
+test('un video corto no se da por visto nada mas empezar', () => {
+  const { progreso } = montar({ resumeMinSeconds: 10 });
+
+  // 40 s de duracion: con el margen fijo de 90 s se daba por visto a los
+  // 20 s y desaparecia de "Seguir viendo" antes de terminar.
+  const entrada = progreso.guardar('corto', 25, 40);
+
+  assert.equal(entrada.visto, false);
+  assert.equal(entrada.t, 25);
+  assert.deepEqual(progreso.seguirViendo(), ['corto']);
+});
+
+test('seguir viendo va de lo mas reciente a lo mas antiguo', () => {
+  const { progreso } = montar();
+  progreso.guardar('viejo', 120, 600);
+  progreso.guardar('nuevo', 120, 600);
+  // Dos llamadas seguidas pueden caer en el mismo milisegundo; el orden que
+  // se prueba es el del campo `at`, no el de insercion.
+  progreso.mapa.get('viejo').at = 1000;
+  progreso.mapa.get('nuevo').at = 2000;
+
+  assert.deepEqual(progreso.seguirViendo(), ['nuevo', 'viejo']);
+});
+
+test('podar quita lo que ya no esta en la biblioteca', () => {
+  const { progreso } = montar();
+  progreso.guardar('a', 120, 600);
+  progreso.guardar('b', 120, 600);
+
+  assert.equal(progreso.podar(new Set(['a'])), 1);
+
+  assert.ok(progreso.de('a'));
+  assert.equal(progreso.de('b'), null);
+});
