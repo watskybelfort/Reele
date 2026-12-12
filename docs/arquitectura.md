@@ -47,7 +47,7 @@ No hay linter ni typecheck aparte. La red de seguridad son las pruebas de
 | `progreso.js` | Posición de cada video, mínimo para reanudar, margen de visto, orden de «Seguir viendo» por lo más reciente y volcado cada 15 s. |
 | `collections.js` | Favoritos y listas, indexados por id de video; al añadir descarta los repetidos, también dentro de la misma tanda. |
 | `store.js` | `JsonStore`: JSON con escritura diferida y atómica mediante temporal + `rename`. |
-| `defaults.js` | Ajustes por defecto, extensiones de vídeo y subtítulos, velocidades del menú y `sanearAjustes()` con sus listas cerradas (`OPCIONES_CERRADAS`). |
+| `defaults.js` | Ajustes por defecto, extensiones de vídeo y subtítulos, velocidades del menú y `sanearAjustes()` con sus listas cerradas (`OPCIONES_CERRADAS`), colores `#RRGGBB` y medidas de `bounds`. |
 | `despierto.js` | Bloqueo de apagado de pantalla con `powerSaveBlocker`. |
 | `taskbar.js` | Botones y distintivo de estado sobre el icono de la barra de tareas (sin barra de progreso, a propósito). |
 | `bandeja.js` | Icono y menú de la bandeja del sistema. |
@@ -77,7 +77,7 @@ No hay linter ni typecheck aparte. La red de seguridad son las pruebas de
 | `js/sondeo.js` | Abre cada video para obtener duración, tamaño y miniatura. |
 | `js/sistema.js` | Teclas multimedia y `MediaSession`. |
 | `js/titlebar.js` | Semáforo de la barra de título. |
-| `js/dom.js`, `emitter.js`, `menu.js`, `dialogo.js`, `colecciones.js` | Utilidades compartidas de DOM, eventos, menús y colecciones. |
+| `js/dom.js`, `emitter.js`, `menu.js`, `dialogo.js`, `colecciones.js`, `errores.js` | Utilidades compartidas de DOM, eventos, menús, colecciones y traducción de errores del reproductor. |
 | `styles/` | Una hoja por superficie; `acrylic.css` define las perillas del vidrio. |
 
 ### Pruebas y herramientas
@@ -86,7 +86,8 @@ No hay linter ni typecheck aparte. La red de seguridad son las pruebas de
   Electron con un doble mediante `Module._load`. Cubre el bloqueo de pantalla
   y que `backdrop:apply` ignore un modo de vidrio que no existe.
 - `test/ajustes.test.js`: validación de ajustes con `sanearAjustes()` (tipos,
-  opciones cerradas, `folders`, `bounds`, claves desconocidas).
+  opciones cerradas, `folders`, `bounds`, colores `#RRGGBB`, claves
+  desconocidas).
 - `test/collections.test.js`: índices inválidos (`NaN`, decimales, texto) al
   mover o quitar pistas de una lista, y que añadir un id repetido —en la misma
   llamada o ya presente— no lo duplique y cuente como repetido.
@@ -95,7 +96,8 @@ No hay linter ni typecheck aparte. La red de seguridad son las pruebas de
   subtítulos de otro por compartir prefijo y la lectura de SRT/VTT/ASS.
 - `test/progreso.test.js`: márgenes de «continuar donde lo dejaste»
   (mínimo, cerca del final, clips cortos, volver al principio), orden de
-  «Seguir viendo» y poda de entradas que ya no están en la biblioteca.
+  «Seguir viendo», poda de entradas que ya no están en la biblioteca y
+  descarte de posiciones o duraciones que no son números.
 - `test/nombres.test.js`: de nombre de archivo a título, año, temporada y
   episodio, incluyendo puntos que no son separador y el respaldo por el
   nombre del capítulo.

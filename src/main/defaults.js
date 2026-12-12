@@ -140,6 +140,25 @@ const OPCIONES_CERRADAS = {
 /** Ajustes que son una lista de textos (rutas o ids). */
 const LISTAS_DE_TEXTO = ['folders', 'hiddenTracks'];
 
+/** Colores guardados como #RRGGBB. */
+const COLORES = new Set(['backdropTint', 'accentFallback']);
+
+/**
+ * `BrowserWindow` acepta medidas parciales, pero no texto, `NaN` ni tamanos
+ * negativos: con ellos la ventana no se abre donde debe o directamente falla.
+ */
+function esBounds(valor) {
+  if (valor === null) return true;
+  if (typeof valor !== 'object' || Array.isArray(valor)) return false;
+  for (const clave of ['x', 'y', 'width', 'height']) {
+    if (valor[clave] === undefined) continue;
+    if (!Number.isFinite(valor[clave])) return false;
+  }
+  if (valor.width !== undefined && valor.width <= 0) return false;
+  if (valor.height !== undefined && valor.height <= 0) return false;
+  return true;
+}
+
 /**
  * Deja pasar solo lo que tiene la forma que espera el resto del programa.
  *
@@ -167,10 +186,15 @@ function esValido(clave, valor) {
   if (!(clave in DEFAULT_SETTINGS)) return true;
 
   if (clave === 'bounds') {
-    return valor === null || (typeof valor === 'object' && !Array.isArray(valor));
+    return esBounds(valor);
   }
   if (LISTAS_DE_TEXTO.includes(clave)) {
     return Array.isArray(valor) && valor.every((v) => typeof v === 'string' && v.trim() !== '');
+  }
+  if (COLORES.has(clave)) {
+    // Un "#azul" o un "#12345" pasaban el filtro de "es una cadena" y luego
+    // dejaban el tinte del vidrio en "NaN NaN NaN", sin color y sin aviso.
+    return typeof valor === 'string' && /^#[0-9a-f]{6}$/i.test(valor);
   }
   if (OPCIONES_CERRADAS[clave]) {
     return typeof valor === 'string' && OPCIONES_CERRADAS[clave].includes(valor);

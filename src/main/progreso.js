@@ -43,8 +43,13 @@ class Progreso {
    */
   guardar(id, segundos, duracion) {
     if (!id) return null;
-    const t = Number(segundos) || 0;
-    const dur = Number(duracion) || 0;
+    // El renderer manda lo que dice el <video>, y un MKV sin indice informa
+    // Infinity hasta que termina de descargarse. Si eso llegaba a disco, el
+    // JSON se escribia con `null` (JSON no tiene infinitos) y la entrada
+    // quedaba rota: ni se reanudaba ni se podaba. Lo que no es un numero se
+    // trata como cero, que es el estado seguro.
+    const t = numeroSeguro(segundos);
+    const dur = numeroSeguro(duracion);
     const minimo = this.ajustes.get('resumeMinSeconds', 60);
     /*
      * El margen de "se acabo" no puede ser mayor que el propio video: con
@@ -84,7 +89,7 @@ class Progreso {
     if (!id) return null;
     const entrada = {
       t: 0,
-      dur: Number(duracion) || this.mapa.get(id)?.dur || 0,
+      dur: numeroSeguro(duracion) || numeroSeguro(this.mapa.get(id)?.dur),
       at: Date.now(),
       visto: true,
     };
@@ -175,6 +180,12 @@ class Progreso {
       this.store.save();
     }, GUARDAR_CADA_MS);
   }
+}
+
+/** Segundos que se pueden guardar: finitos y no negativos. */
+function numeroSeguro(valor) {
+  const n = Number(valor);
+  return Number.isFinite(n) && n > 0 ? n : 0;
 }
 
 module.exports = { Progreso };

@@ -74,6 +74,39 @@ test('bounds admite null y objetos, pero no listas', () => {
   assert.deepEqual(sanearAjustes({ bounds: [800, 600] }).descartados, ['bounds']);
 });
 
+test('bounds con medidas que no son numeros o son negativas se descarta', () => {
+  for (const bounds of [
+    { width: '800' },
+    { height: null },
+    { x: NaN },
+    { y: Infinity },
+    { width: 0 },
+    { height: -1 },
+  ]) {
+    assert.deepEqual(sanearAjustes({ bounds }).descartados, ['bounds']);
+  }
+
+  // Medidas parciales siguen valiendo: BrowserWindow pone el resto.
+  assert.deepEqual(
+    sanearAjustes({ bounds: { x: -1200, y: 40, width: 800, height: 600 } }).limpio,
+    { bounds: { x: -1200, y: 40, width: 800, height: 600 } },
+  );
+});
+
+test('los colores tienen que ser #RRGGBB', () => {
+  assert.deepEqual(
+    sanearAjustes({ backdropTint: '#0e1116', accentFallback: '#A78BFA' }).limpio,
+    { backdropTint: '#0e1116', accentFallback: '#A78BFA' },
+  );
+  // Sin la comprobacion, "#azul" pasaba como cadena y el tinte del vidrio
+  // acababa en "NaN NaN NaN", sin color y sin ningun aviso.
+  assert.deepEqual(
+    sanearAjustes({ backdropTint: '#azul', accentFallback: '#12345' }).descartados.sort(),
+    ['accentFallback', 'backdropTint'],
+  );
+  assert.deepEqual(sanearAjustes({ backdropTint: '#GGGGGG' }).descartados, ['backdropTint']);
+});
+
 test('una clave desconocida pasa tal cual', () => {
   assert.deepEqual(sanearAjustes({ ajusteFuturo: 'x' }).limpio, { ajusteFuturo: 'x' });
 });

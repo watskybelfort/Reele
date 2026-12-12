@@ -231,8 +231,12 @@ let adaptativo = true;
 
 /** '#A78BFA' -> '167 139 250', que es el formato que quieren las variables. */
 export function hexARgb(hex) {
-  const h = String(hex).replace('#', '').trim();
-  if (h.length !== 6) return '167 139 250';
+  const h = String(hex ?? '').replace('#', '').trim();
+  // La validacion del proceso principal ya rechaza lo que no sea #RRGGBB,
+  // pero un valor viejo en settings.json puede llegar hasta aqui. Sin esta
+  // comprobacion, parseInt devolvia NaN y las tres variables CSS quedaban
+  // invalidas: el vidrio perdia el color sin ningun error visible.
+  if (!/^[0-9a-f]{6}$/i.test(h)) return '167 139 250';
   const n = Number.parseInt(h, 16);
   return `${(n >> 16) & 255} ${(n >> 8) & 255} ${n & 255}`;
 }

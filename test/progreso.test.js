@@ -105,3 +105,33 @@ test('podar quita lo que ya no esta en la biblioteca', () => {
   assert.ok(progreso.de('a'));
   assert.equal(progreso.de('b'), null);
 });
+
+test('una duracion o posicion que no es un numero no se guarda rota', () => {
+  const { progreso } = montar();
+
+  // Un MKV sin indice informa Infinity hasta terminar de descargarse. Antes
+  // eso se guardaba tal cual y JSON lo convertia en null al escribir.
+  assert.equal(progreso.guardar('mkv', Infinity, 600), null);
+  assert.equal(progreso.de('mkv'), null);
+
+  const entrada = progreso.guardar('mkv', 300, Infinity);
+  assert.equal(entrada.dur, 0);
+  assert.ok(Number.isFinite(entrada.t));
+  assert.equal(JSON.stringify(progreso.all()).includes('null'), false);
+
+  // Una posicion negativa es lo mismo que volver al principio.
+  progreso.guardar('negativo', -30, 600);
+  assert.equal(progreso.de('negativo'), null);
+});
+
+test('marcar visto tambien descarta duraciones que no son numeros', () => {
+  const { progreso } = montar();
+
+  progreso.guardar('a', 120, 600);
+  const entrada = progreso.marcarVisto('a', Infinity);
+
+  assert.equal(entrada.visto, true);
+  // Conserva la duracion buena que ya se conocia en vez de Infinity/null.
+  assert.equal(entrada.dur, 600);
+  assert.equal(JSON.stringify(progreso.all()).includes('null'), false);
+});
