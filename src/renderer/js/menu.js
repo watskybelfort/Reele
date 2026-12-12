@@ -13,7 +13,7 @@ import { el, glifo } from './dom.js';
 
 let abierto = null;
 
-export function cerrarMenu() {
+function cerrarMenu() {
   if (!abierto) return;
   abierto.nodo.remove();
   abierto.limpiar();

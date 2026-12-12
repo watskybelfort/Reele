@@ -13,7 +13,7 @@
 import { el, glifo, pintarGlifo, plural } from './dom.js';
 import { crearLista } from './lista.js';
 
-export function crearCola(motor) {
+function crearCola(motor) {
   const { queue, player } = motor;
 
   const resumen = el('div', { class: 'cola__resumen' });

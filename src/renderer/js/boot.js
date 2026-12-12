@@ -203,7 +203,7 @@ function traeArchivos(evento) {
   return [...(evento.dataTransfer?.types ?? [])].includes('Files');
 }
 
-export function aplicarAjustes(ajustes) {
+function aplicarAjustes(ajustes) {
   if (!ajustes) return;
 
   if (ajustes.backdrop !== undefined) raiz.dataset.backdrop = ajustes.backdrop;
@@ -230,7 +230,7 @@ export function aplicarAjustes(ajustes) {
 let adaptativo = true;
 
 /** '#A78BFA' -> '167 139 250', que es el formato que quieren las variables. */
-export function hexARgb(hex) {
+function hexARgb(hex) {
   const h = String(hex).replace('#', '').trim();
   if (h.length !== 6) return '167 139 250';
   const n = Number.parseInt(h, 16);
