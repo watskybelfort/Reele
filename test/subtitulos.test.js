@@ -75,6 +75,26 @@ test('la carpeta con el nombre del video es suya entera; las comunes exigen pref
   assert.deepEqual(nombres, ['Comentario.srt', 'Pelicula.en.srt']);
 });
 
+test('no se lleva el subtitulo de otro capitulo por compartir prefijo', async () => {
+  await escribir('Capitulo 1.srt');
+  await escribir('Capitulo 1.es.srt');
+  await escribir('Capitulo 1 - Final.srt');
+  await escribir('Capitulo 1[1080p].srt');
+  await escribir('Capitulo 10.srt');
+  await escribir('Capitulo 1x01.srt');
+
+  const pistas = await buscar(path.join(dir, 'Capitulo 1.mkv'));
+  const nombres = pistas.map((p) => p.nombre).sort();
+
+  // El nombre del video tiene que acabar ahi o seguir con un separador.
+  assert.deepEqual(nombres, [
+    'Capitulo 1 - Final.srt',
+    'Capitulo 1.es.srt',
+    'Capitulo 1.srt',
+    'Capitulo 1[1080p].srt',
+  ]);
+});
+
 test('el id de una pista no cambia entre busquedas', async () => {
   await escribir('Pelicula.es.srt');
 

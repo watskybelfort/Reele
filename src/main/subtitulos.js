@@ -56,6 +56,20 @@ const MATICES = {
 };
 
 /**
+ * El nombre del subtitulo sigue al del video y despues viene el final o un
+ * separador. Los nombres reales usan punto, guion, guion bajo, espacio,
+ * corchete o parentesis para colar idioma, edicion o año.
+ */
+const SEPARADORES = new Set(['.', '-', '_', ' ', '[', '(']);
+
+function continuaConSeparador(nombre, base) {
+  if (!base) return true; // sin nombre de video no hay nada que acotar
+  if (!nombre.startsWith(base)) return false;
+  const resto = nombre[base.length];
+  return resto === undefined || SEPARADORES.has(resto);
+}
+
+/**
  * Todos los subtitulos que acompanan a un video.
  *
  * Devuelve descripciones, no contenido: una serie entera puede tener
@@ -85,7 +99,9 @@ async function buscar(rutaVideo) {
       const ext = path.extname(entrada.name).toLowerCase();
       if (!EXTS.has(ext)) continue;
       const nombreBase = path.basename(entrada.name, ext);
-      if (exigirPrefijo && !nombreBase.toLowerCase().startsWith(baseBaja)) continue;
+      // El nombre del video tiene que acabar ahi o seguir con un separador:
+      // "Capitulo 1" no debe llevarse "Capitulo 10.srt" solo por empezar igual.
+      if (exigirPrefijo && !continuaConSeparador(nombreBase.toLowerCase(), baseBaja)) continue;
       encontrados.push(path.join(carpeta, entrada.name));
     }
   };
