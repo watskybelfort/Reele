@@ -256,9 +256,7 @@ module.exports = {
   allowRoot,
   allowFile,
   clearRoots,
-  isAuthorized,
   encodePath,
   thumbUrl,
   getThumbDir,
-  mimeFor,
 };

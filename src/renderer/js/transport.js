@@ -7,7 +7,7 @@
  * eventos solo sirven para corregir despues de un salto o una pausa.
  */
 
-import { $, pintarGlifo, pintarSvg, formatoTiempo } from './dom.js';
+import { $, pintarGlifo, pintarSvg, formatoTiempo, etiquetaEpisodio } from './dom.js';
 import { crearBarra } from './barra.js';
 import { abrirMenu } from './menu.js';
 import { PASO_RETARDO } from './subtitulos.js';
@@ -393,9 +393,7 @@ export function initTransporte(motor, opciones = {}) {
 function descripcion(track, video) {
   const partes = [];
   if (track.season || track.episode) {
-    const s = String(track.season ?? 1).padStart(2, '0');
-    const e = String(track.episode ?? 1).padStart(2, '0');
-    partes.push(`S${s}E${e}`);
+    partes.push(etiquetaEpisodio(track));
   }
   if (track.year) partes.push(String(track.year));
   const alto = video?.videoHeight || track.height;

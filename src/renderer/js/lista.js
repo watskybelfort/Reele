@@ -7,7 +7,7 @@
  * con su miniatura, la ventana tarda segundos en abrir y el scroll va a saltos.
  */
 
-import { el, glifo, formatoTiempo, clamp } from './dom.js';
+import { el, glifo, formatoTiempo, clamp, etiquetaEpisodio } from './dom.js';
 
 const MARGEN = 6; // filas de sobra arriba y abajo, para que no aparezcan a la vista
 
@@ -472,11 +472,8 @@ function subtitulo(track, conDuracion = false) {
   // En el modo estrecho no hay columna de duracion, asi que se cuela aqui:
   // es el dato que mas se mira de una cola.
   if (conDuracion && track.duration) partes.push(formatoTiempo(track.duration));
-  if (track.season || track.episode) {
-    const s = String(track.season ?? 1).padStart(2, '0');
-    const e = String(track.episode ?? 1).padStart(2, '0');
-    partes.push(`S${s}E${e}`);
-  }
+  const episodio = etiquetaEpisodio(track);
+  if (episodio) partes.push(episodio);
   if (track.year) partes.push(String(track.year));
   if (track.height) partes.push(`${track.height}p`);
   const extra = etiquetasUtiles(track).slice(0, 2);
