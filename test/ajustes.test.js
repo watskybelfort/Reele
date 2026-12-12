@@ -40,6 +40,33 @@ test('descarta numeros que no son numeros', () => {
   assert.deepEqual(descartados.sort(), ['glassOpacity', 'subtitleSize', 'volume']);
 });
 
+test('descarta numeros fuera del rango que tiene sentido', () => {
+  const { limpio, descartados } = sanearAjustes({
+    volume: 2,
+    glassOpacity: -0.1,
+    subtitleSize: 900,
+    backdropAlpha: 400,
+    playbackRate: 20,
+  });
+
+  assert.deepEqual(limpio, {});
+  assert.deepEqual(descartados.sort(), [
+    'backdropAlpha', 'glassOpacity', 'playbackRate', 'subtitleSize', 'volume',
+  ]);
+});
+
+test('los numeros dentro del rango pasan sin tocarse', () => {
+  const patch = {
+    volume: 0,
+    glassOpacity: 0.6,
+    subtitleSize: 220,
+    backdropAlpha: 255,
+    playbackRate: 0.25,
+  };
+
+  assert.deepEqual(sanearAjustes(patch), { limpio: patch, descartados: [] });
+});
+
 test('descarta opciones que no estan en la lista cerrada', () => {
   const { limpio, descartados } = sanearAjustes({
     backdrop: 'acrilico',

@@ -87,7 +87,8 @@ No hay linter ni typecheck aparte. La red de seguridad son las pruebas de
   Electron con un doble mediante `Module._load`. Cubre el bloqueo de pantalla
   y que `backdrop:apply` ignore un modo de vidrio que no existe.
 - `test/ajustes.test.js`: validación de ajustes con `sanearAjustes()` (tipos,
-  opciones cerradas, `folders`, `bounds`, claves desconocidas).
+  rangos numéricos, opciones cerradas, `folders`, `bounds`, claves
+  desconocidas).
 - `test/collections.test.js`: índices inválidos (`NaN`, decimales, texto) al
   mover o quitar pistas de una lista, y que añadir un id repetido —en la misma
   llamada o ya presente— no lo duplique y cuente como repetido.
@@ -96,11 +97,15 @@ No hay linter ni typecheck aparte. La red de seguridad son las pruebas de
   subtítulos de otro por compartir prefijo y la lectura de SRT/VTT/ASS.
 - `test/progreso.test.js`: márgenes de «continuar donde lo dejaste»
   (mínimo, cerca del final, clips cortos, volver al principio), orden de
-  «Seguir viendo» y poda de entradas que ya no están en la biblioteca.
+  «Seguir viendo», poda de entradas que ya no están en la biblioteca y
+  posiciones o duraciones que no son números y no deben pisar la marca.
 - `test/player.test.mjs`: el motor de vídeo con un `<video>` de mentira, sin
   DOM ni Electron. Fija el salto al principio con el vídeo ya avanzado y antes
   de los metadatos, la cancelación del salto pendiente de reanudar, los límites
   del salto (mitad, final, cero) y que sin pista cargada no hace nada.
+- `test/errores.test.mjs`: traducción de los códigos de `MediaError` a
+  mensajes legibles, incluido que el código 2 (antes «error de red») hable de
+  leer el archivo del disco, que es de donde sale.
 - `test/nombres.test.js`: de nombre de archivo a título, año, temporada y
   episodio, incluyendo puntos que no son separador y el respaldo por el
   nombre del capítulo.
@@ -174,8 +179,9 @@ Datos persistentes en `%APPDATA%\Reele` (o `REELE_USER_DATA` si está definida):
   ventana), aplícalo también en `settings:set` de `ipc.js`; si no, el
   interruptor parecerá no hacer nada hasta el reinicio. `settings:set` valida
   la forma con `sanearAjustes()` usando el tipo del valor de fábrica: si el
-  ajuste es una lista cerrada, añádela a `OPCIONES_CERRADAS` o sus valores se
-  descartarán con un aviso en consola.
+  ajuste es una lista cerrada, añádela a `OPCIONES_CERRADAS`; si es numérico y
+  tiene límites, a `RANGOS`; si no, sus valores se descartarán con un aviso en
+  consola.
 - **Un canal IPC:** handler en `ipc.js`, método en `preload.js` y llamada en
   el renderer. Usa `invoke` para preguntas y `send` para avisos frecuentes o
   sin respuesta.

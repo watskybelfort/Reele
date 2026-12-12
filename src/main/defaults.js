@@ -141,6 +141,23 @@ const OPCIONES_CERRADAS = {
 const LISTAS_DE_TEXTO = ['folders', 'hiddenTracks'];
 
 /**
+ * Limites de los ajustes numericos.
+ *
+ * No son los topes de los deslizadores del panel —esos son mas estrechos a
+ * proposito— sino el rango fuera del cual el valor no significa nada: un
+ * volumen de 5 no es «mas alto», y un `subtitleSize` de 900 no cabe en la
+ * pantalla. Guardado tal cual, el panel lo pinta recortado y el valor real
+ * sigue en settings.json hasta que alguien mueve el control.
+ */
+const RANGOS = {
+  backdropAlpha: [0, 255],
+  glassOpacity: [0, 1],
+  volume: [0, 1],
+  playbackRate: [0.25, 4],
+  subtitleSize: [60, 220],
+};
+
+/**
  * Deja pasar solo lo que tiene la forma que espera el resto del programa.
  *
  * Devuelve el parche limpio y las claves descartadas, para poder avisar en
@@ -181,7 +198,11 @@ function esValido(clave, valor) {
   // deshacer desde el panel.
   const esperado = DEFAULT_SETTINGS[clave];
   if (typeof esperado === 'boolean') return typeof valor === 'boolean';
-  if (typeof esperado === 'number') return typeof valor === 'number' && Number.isFinite(valor);
+  if (typeof esperado === 'number') {
+    if (typeof valor !== 'number' || !Number.isFinite(valor)) return false;
+    const rango = RANGOS[clave];
+    return !rango || (valor >= rango[0] && valor <= rango[1]);
+  }
   if (typeof esperado === 'string') return typeof valor === 'string';
   return true;
 }
