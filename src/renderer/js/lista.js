@@ -11,7 +11,7 @@ import { el, glifo, formatoTiempo, clamp, etiquetaEpisodio } from './dom.js';
 
 const MARGEN = 6; // filas de sobra arriba y abajo, para que no aparezcan a la vista
 
-export const COLUMNAS = [
+const COLUMNAS = [
   { clave: 'title', etiqueta: 'Titulo' },
   { clave: 'folder', etiqueta: 'Carpeta' },
   { clave: 'duration', etiqueta: 'Duracion' },
@@ -451,12 +451,6 @@ export function crearLista(opciones = {}) {
     },
 
     get visibles() { return visibles; },
-
-    get orden() { return { ...orden }; },
-
-    destruir() {
-      observador.disconnect();
-    },
   };
 }
 

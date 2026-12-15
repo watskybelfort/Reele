@@ -224,11 +224,6 @@ export function crearEscenario(player, opciones = {}) {
     get abierto() { return abierto; },
     mostrar,
     ocultar,
-    alternar() {
-      if (abierto) ocultar();
-      else mostrar();
-    },
-    setEncaje,
     alternarEncaje,
     latido,
     despertar,

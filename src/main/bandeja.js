@@ -113,4 +113,4 @@ function alternarVentana() {
   else mostrarVentana();
 }
 
-module.exports = { sincronizar, actualizar, activa, destruir };
+module.exports = { sincronizar, actualizar, destruir };

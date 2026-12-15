@@ -145,9 +145,6 @@ export function crearReanudar(motor, opciones = {}) {
   }
 
   return {
-    get activo() { return activo; },
-    guardar,
-    esconderAviso,
     /** Avisa cuando alguna marca ha podido cambiar, para repintar la lista. */
     onCambio(fn) {
       alCambiar.add(fn);

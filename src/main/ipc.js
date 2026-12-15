@@ -93,12 +93,13 @@ function registerIpc(ctx) {
    * seria una promesa ida y vuelta para nada.
    */
   const mandarOrden = (orden) => emitir('player:command', { orden });
-
-  bandeja.sincronizar(settings.get('minimizeToTray', false), {
+  const contextoBandeja = () => ({
     getWindow,
     mandar: mandarOrden,
     salir: () => app.quit(),
   });
+
+  bandeja.sincronizar(settings.get('minimizeToTray', false), contextoBandeja());
 
   let ultimaVentana = null;
   // Lo ultimo que conto el reproductor. Sin esto, encender "mantener la
@@ -153,11 +154,7 @@ function registerIpc(ctx) {
     // La bandeja se enciende y se apaga en el acto: si esperase al siguiente
     // arranque, el ajuste pareceria no hacer nada.
     if (limpio.minimizeToTray !== undefined) {
-      bandeja.sincronizar(!!limpio.minimizeToTray, {
-        getWindow,
-        mandar: mandarOrden,
-        salir: () => app.quit(),
-      });
+      bandeja.sincronizar(!!limpio.minimizeToTray, contextoBandeja());
     }
     // Tocar "mantener la pantalla encendida" se aplica ya, en los dos
     // sentidos: apagarlo tiene que soltar el bloqueo y encenderlo con un
@@ -399,25 +396,6 @@ function registerIpc(ctx) {
   });
 
   // --- Varios -------------------------------------------------------------
-  /**
-   * Abrir un enlace fuera.
-   *
-   * Solo http(s), y comprobado aqui. La pagina no puede mandar `file://` ni
-   * un esquema raro: `shell.openExternal` se lo pasaria al sistema tal cual,
-   * y eso es ejecutar lo que diga la cadena.
-   */
-  ipcMain.handle('app:open-external', (_e, url) => {
-    let destino;
-    try {
-      destino = new URL(String(url));
-    } catch {
-      return false;
-    }
-    if (destino.protocol !== 'https:' && destino.protocol !== 'http:') return false;
-    shell.openExternal(destino.toString());
-    return true;
-  });
-
   ipcMain.handle('app:info', () => ({
     version: app.getVersion(),
     userData: app.getPath('userData'),

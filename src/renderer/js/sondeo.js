@@ -44,7 +44,6 @@ export function crearSondeo(opciones = {}) {
   const { onVideo, pausa = () => RESPIRO_MS } = opciones;
 
   let trabajando = false;
-  let cancelado = false;
 
   const video = document.createElement('video');
   video.crossOrigin = 'anonymous';
@@ -60,13 +59,11 @@ export function crearSondeo(opciones = {}) {
   async function arrancar() {
     if (trabajando) return 0;
     trabajando = true;
-    cancelado = false;
 
     let hechos = 0;
     try {
       const pendientes = await window.reele.library.pendientes();
       for (const item of pendientes) {
-        if (cancelado) break;
         const datos = await sondear(item);
         // Se manda SIEMPRE, tenga o no miniatura: el proceso principal marca
         // el video como sondeado y no lo vuelve a intentar en cada arranque.
@@ -77,7 +74,7 @@ export function crearSondeo(opciones = {}) {
         hechos++;
         await esperar(pausa());
       }
-      if (hechos && !cancelado) await window.reele.library.finSondeo();
+      if (hechos) await window.reele.library.finSondeo();
     } finally {
       trabajando = false;
       soltar();
@@ -172,11 +169,7 @@ export function crearSondeo(opciones = {}) {
     video.load();
   }
 
-  return {
-    arrancar,
-    cancelar() { cancelado = true; },
-    get trabajando() { return trabajando; },
-  };
+  return { arrancar };
 }
 
 /**

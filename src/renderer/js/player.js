@@ -22,7 +22,6 @@ export class Player {
   constructor(video) {
     const emisor = crearEmisor();
     this.on = emisor.on.bind(emisor);
-    this.once = emisor.once.bind(emisor);
     this._emit = emisor.emit.bind(emisor);
 
     this.video = video;

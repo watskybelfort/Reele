@@ -307,10 +307,6 @@ export function crearSubtitulos(player, opciones = {}) {
   player.on('trackchange', ({ track }) => cargarPara(track));
 
   return {
-    get pistas() { return pistas; },
-    get activaId() { return activaId; },
-    get encendidos() { return encendidos; },
-    get retardo() { return retardo; },
     estado,
     elegir,
     alternar,

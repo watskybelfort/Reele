@@ -20,13 +20,11 @@
 import { etiquetaEpisodio } from './dom.js';
 
 export function initSistema(motor, { activo = true } = {}) {
-  const barra = initBarraTareas(motor);
+  initBarraTareas(motor);
   const sesion = initSesionMedios(motor, { activo });
 
   return {
-    avisar: barra.avisar,
     setMediaKeys: sesion.setActivo,
-    sesionDisponible: sesion.disponible,
   };
 }
 
@@ -35,7 +33,7 @@ export function initSistema(motor, { activo = true } = {}) {
 function initBarraTareas(motor) {
   const { player, queue } = motor;
   const puente = window.reele.player;
-  if (!puente) return { avisar() {} };
+  if (!puente) return;
 
   const foto = () => ({
     // El id, no el titulo: el proceso principal ya tiene el video entero en
@@ -67,12 +65,11 @@ function initBarraTareas(motor) {
   });
 
   avisar();
-  return { avisar };
 }
 
 // --- Sesion de medios -------------------------------------------------------
 
-const SIN_SESION = { setActivo() {}, disponible: false };
+const SIN_SESION = { setActivo() {} };
 
 function initSesionMedios(motor, { activo }) {
   if (!('mediaSession' in navigator)) return SIN_SESION;
@@ -194,7 +191,7 @@ function initSesionMedios(motor, { activo }) {
   pintarMetadatos(player.track);
   actualizar();
 
-  return { setActivo, disponible: true };
+  return { setActivo };
 }
 
 /**
