@@ -43,7 +43,7 @@ No hay linter ni typecheck aparte. La red de seguridad son las pruebas de
 | `protocols.js` | Esquemas `reele:`, `reele-file:` y `reele-thumb:`; servido con rangos, autorización de rutas y MIME. |
 | `library.js` | Escaneo incremental, ids estables, borrado de fantasmas, archivos sueltos y enriquecido tras el sondeo. |
 | `nombres.js` | De nombre de archivo a título, año, temporada, episodio y etiquetas técnicas. |
-| `subtitulos.js` | Búsqueda de subtítulos externos, etiquetas de idioma y lectura de SRT/VTT/ASS/SSA. Solo acepta los que continúan el nombre del vídeo con un separador o viven en su propia carpeta. |
+| `subtitulos.js` | Búsqueda de subtítulos externos, etiquetas de idioma (incluidas variantes regionales como `es-la` y `pt-BR`, y extensión sin distinguir mayúsculas) y lectura de SRT/VTT/ASS/SSA. Solo acepta los que continúan el nombre del vídeo con un separador o viven en su propia carpeta. |
 | `progreso.js` | Posición de cada video, mínimo para reanudar, margen de visto, orden de «Seguir viendo» por lo más reciente y volcado cada 15 s. |
 | `collections.js` | Favoritos y listas, indexados por id de video; al añadir descarta los repetidos, también dentro de la misma tanda. |
 | `store.js` | `JsonStore`: JSON con escritura diferida y atómica mediante temporal + `rename`. |
@@ -69,8 +69,8 @@ No hay linter ni typecheck aparte. La red de seguridad son las pruebas de
 | `js/barra.js` | Deslizador de progreso y volumen; escribe variables CSS, nunca `style=""`. |
 | `js/ajustes.js` | Panel de Ajustes y atajo `Ctrl + ,`. |
 | `js/atajos.js` | Lista única de atajos; de ella salen la ejecución y la tabla de Ajustes. |
-| `js/subtitulos.js` | Pintado y sincronización de los cues, retardo y tamaño. |
-| `js/pistas.js` | Selector de pistas de audio cuando Chromium las expone. |
+| `js/subtitulos.js` | Pintado y sincronización de los cues, retardo, tamaño y coincidencia del idioma preferido. |
+| `js/pistas.js` | Selector de pistas de audio cuando Chromium las expone; enciende la del idioma preferido aunque llegue tarde y respeta la elección manual. |
 | `js/reanudar.js` | Aviso y guardado de «continuar donde lo dejaste». |
 | `js/cola.js` | Panel de la cola de reproducción. |
 | `js/paleta.js` | Tinte y acento a partir del fotograma de portada. |
@@ -93,8 +93,11 @@ No hay linter ni typecheck aparte. La red de seguridad son las pruebas de
   mover o quitar pistas de una lista, y que añadir un id repetido —en la misma
   llamada o ya presente— no lo duplique y cuente como repetido.
 - `test/subtitulos.test.js`: escribe archivos reales en una carpeta temporal y
-  prueba búsqueda, etiquetas de idioma, que un capítulo no se lleve los
-  subtítulos de otro por compartir prefijo y la lectura de SRT/VTT/ASS.
+  prueba búsqueda, etiquetas de idioma (incluidos códigos con región y
+  extensión en mayúsculas), que un capítulo no se lleve los subtítulos de otro
+  por compartir prefijo y la lectura de SRT/VTT/ASS.
+- `test/subtitulos-idioma.test.mjs`: coincidencia del idioma preferido del
+  panel con cada etiqueta que genera el extractor (incluido alemán).
 - `test/progreso.test.js`: márgenes de «continuar donde lo dejaste»
   (mínimo, cerca del final, clips cortos, volver al principio), orden de
   «Seguir viendo», poda de entradas que ya no están en la biblioteca y
@@ -103,6 +106,13 @@ No hay linter ni typecheck aparte. La red de seguridad son las pruebas de
   DOM ni Electron. Fija el salto al principio con el vídeo ya avanzado y antes
   de los metadatos, la cancelación del salto pendiente de reanudar, los límites
   del salto (mitad, final, cero) y que sin pista cargada no hace nada.
+- `test/queue.test.mjs`: la cola con un reproductor de mentira. Fija el error
+  duplicado del mismo archivo (salta un solo vídeo), reordenar sin cambiar el
+  actual, «Anterior» en los primeros segundos, aleatorio al abrir un vídeo,
+  quitar el actual y `addNext`.
+- `test/pistas.test.mjs`: pistas de audio con una lista falsa: selección por
+  código de dos letras, pista preferida que llega en otro `addtrack`, y que la
+  elección manual no se pisa después.
 - `test/errores.test.mjs`: traducción de los códigos de `MediaError` a
   mensajes legibles, incluido que el código 2 (antes «error de red») hable de
   leer el archivo del disco, que es de donde sale.

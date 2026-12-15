@@ -31,18 +31,22 @@ copia es 4K o 1080p es justo lo que se mira cuando hay dos del mismo vídeo.
 **Subtítulos.** Encuentra los `.srt`, `.vtt`, `.ass` y `.ssa` que acompañan al
 vídeo —al lado, en `Subs/` o en una carpeta con su nombre—, se queda solo con
 los que son de ese vídeo (un capítulo no arrastra los de `Capítulo 10` por
-empezar igual), deduce el idioma del sufijo y enciende solo el preferido. Son
-siempre externos: Chromium no expone las pistas incrustadas en el MKV, así
-que un subtítulo que viva dentro del archivo no aparece en el menú. Se pintan
-a mano en vez de con el `<track>` del navegador, lo que permite retardo
-ajustable en caliente, tamaño de letra propio y que suban cuando aparecen los
-mandos. De los ASS/SSA se conservan los tiempos y el texto; la tipografía y
-las posiciones se pierden a propósito, porque respetarlas sería un motor de
-renderizado entero.
+empezar igual), deduce el idioma del sufijo —también variantes como `es-la` o
+`pt-BR`, y sin importar mayúsculas en la extensión— y enciende solo el
+preferido. Son siempre externos: Chromium no expone las pistas incrustadas en
+el MKV, así que un subtítulo que viva dentro del archivo no aparece en el menú.
+Se pintan a mano en vez de con el `<track>` del navegador, lo que permite
+retardo ajustable en caliente, tamaño de letra propio y que suban cuando
+aparecen los mandos. De los ASS/SSA se conservan los tiempos y el texto; la
+tipografía y las posiciones se pierden a propósito, porque respetarlas sería
+un motor de renderizado entero.
 
 **Pistas de audio.** Cuando un MKV trae castellano e inglés y Chromium expone
 las pistas, se cambia de una a otra desde la barra; si no las expone, el
-selector no aparece en vez de quedarse vacío.
+selector no aparece en vez de quedarse vacío. Si hay un idioma de audio
+preferido en Ajustes, se enciende solo su pista en cuanto aparece —aunque el
+contenedor la publique un poco después—, y una elección manual manda sobre la
+preferencia automática.
 
 **Continuar donde lo dejaste.** Guarda la posición de cada vídeo y arranca
 ahí, con un aviso discreto arriba a la derecha cuyo botón «Empezar de cero»
@@ -166,15 +170,17 @@ dos se limitan a la interfaz y a la caché de miniaturas.
 npm ci
 npm start        # abre la aplicación
 npm run dev      # además, herramientas de desarrollo y consola en el terminal
-npm test         # pruebas del proceso principal y del motor de vídeo
+npm test         # pruebas del proceso principal y de los módulos del renderer
 npm run icono    # redibuja build/icon.ico desde el código
 npm run dist     # instalador NSIS en dist/
 ```
 
 Las pruebas no necesitan Electron instalado: las que tocan módulos de Electron
-lo sustituyen por un doble (`test/ipc.test.js`) y el motor de vídeo se ejercita
-con un `<video>` de mentira (`test/player.test.mjs`). No hay linter ni
-typecheck aparte; el proyecto es JavaScript sin paso de compilación.
+lo sustituyen por un doble (`test/ipc.test.js`), el motor de vídeo y la cola se
+ejercitan con `<video>` y reproductor de mentira (`test/player.test.mjs`,
+`test/queue.test.mjs`), y las pistas de audio con una lista falsa
+(`test/pistas.test.mjs`). No hay linter ni typecheck aparte; el proyecto es
+JavaScript sin paso de compilación.
 
 Ver [docs/arquitectura.md](docs/arquitectura.md) para el mapa de módulos y las
 convenciones que conviene respetar al tocar el código, y
