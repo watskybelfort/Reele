@@ -127,3 +127,19 @@ test('addNext inserta justo despues del actual sin moverlo', async () => {
   assert.equal(queue.index, 1);
   assert.equal(queue.current.id, 'b');
 });
+
+test('indices que no son enteros no reproducen, no quitan ni reordenan nada', async () => {
+  const player = crearPlayer();
+  const queue = new Queue(player);
+  await queue.setContext(videos, { startId: 'b', autoplay: false });
+
+  for (const malo of [NaN, 1.5, '1', undefined]) {
+    assert.equal(await queue.playAt(malo), false);
+    assert.equal(queue.removeAt(malo), false);
+    assert.equal(queue.move(malo, 0), false);
+    assert.equal(queue.move(0, malo), false);
+  }
+
+  assert.deepEqual(queue.items.map((v) => v.id), ['a', 'b', 'c']);
+  assert.equal(queue.current.id, 'b');
+});

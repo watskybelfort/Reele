@@ -90,9 +90,14 @@ class Progreso {
 
   marcarVisto(id, duracion) {
     if (!id) return null;
+    // La duracion tambien llega por IPC: Infinity o un negativo no son
+    // duraciones validas y dejaban la marca con un valor que no cabe en la
+    // barra. Se conserva la que ya se supiera, como en `guardar`.
+    const bruta = Number(duracion);
+    const dur = Number.isFinite(bruta) && bruta > 0 ? bruta : this.mapa.get(id)?.dur || 0;
     const entrada = {
       t: 0,
-      dur: Number(duracion) || this.mapa.get(id)?.dur || 0,
+      dur,
       at: Date.now(),
       visto: true,
     };
