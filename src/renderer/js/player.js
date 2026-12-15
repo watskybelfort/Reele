@@ -201,7 +201,24 @@ export class Player {
     if (!this.track) return;
     const dur = this.duration;
     const destino = clamp(segundos, 0, dur > 0 ? Math.max(0, dur - 0.25) : segundos);
-    this._situar(destino);
+    /*
+     * El cero no puede pasar por `_situar`: ahi se ignora a proposito porque
+     * un video recien cargado ya empieza en el. Pero un salto explicito al
+     * principio —la tecla 0, «Anterior» o «Empezar de cero»— si tiene que
+     * mover el cabezal, y con el video ya avanzado dejarlo donde estaba es
+     * justo lo contrario de lo que se ha pedido.
+     */
+    if (destino <= 0) {
+      // Cancelar tambien el salto pendiente: si se pulsa antes de que lleguen
+      // los metadatos, el `startAt` de «continuar donde lo dejaste» ya no
+      // debe aplicarse al cargar.
+      this._pendiente = 0;
+      if (this.video.readyState >= 1) {
+        try { this.video.currentTime = 0; } catch { /* el formato no deja saltar */ }
+      }
+    } else {
+      this._situar(destino);
+    }
     this._emit('time', { current: destino, duration: dur, track: this.track });
   }
 

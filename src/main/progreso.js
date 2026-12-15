@@ -43,8 +43,16 @@ class Progreso {
    */
   guardar(id, segundos, duracion) {
     if (!id) return null;
-    const t = Number(segundos) || 0;
-    const dur = Number(duracion) || 0;
+    const t = Number(segundos);
+    /*
+     * La posicion llega por IPC y nadie garantiza que sea un numero usable.
+     * Con `Number(x) || 0`, un NaN o un texto se convertian en cero y borraban
+     * la marca buena que habia; un Infinity se colaba y marcaba el video como
+     * visto. Lo que no es una posicion real se ignora y deja la anterior.
+     */
+    if (!Number.isFinite(t) || t < 0) return null;
+    const durBruta = Number(duracion);
+    const dur = Number.isFinite(durBruta) && durBruta > 0 ? durBruta : 0;
     const minimo = this.ajustes.get('resumeMinSeconds', 60);
     /*
      * El margen de "se acabo" no puede ser mayor que el propio video: con

@@ -9,7 +9,7 @@
 export const $ = (sel, raiz = document) => raiz.querySelector(sel);
 export const $$ = (sel, raiz = document) => [...raiz.querySelectorAll(sel)];
 
-export const ICONO = {
+const ICONO = {
   reproducir: 0xe768,
   pausa: 0xe769,
   anterior: 0xe892,
@@ -88,7 +88,7 @@ const TRAZOS = {
   ],
 };
 
-export function iconoSvg(nombre) {
+function iconoSvg(nombre) {
   const svg = document.createElementNS(SVG, 'svg');
   svg.setAttribute('viewBox', '0 0 16 16');
   svg.setAttribute('class', 'svg-icono');

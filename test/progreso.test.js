@@ -83,6 +83,29 @@ test('un video corto no se da por visto nada mas empezar', () => {
   assert.deepEqual(progreso.seguirViendo(), ['corto']);
 });
 
+test('una posicion que no es un numero no borra la marca guardada', () => {
+  const { progreso } = montar();
+  progreso.guardar('a', 300, 600);
+
+  // La posicion llega por IPC. Un valor roto no puede pasar por «volver al
+  // principio» ni por «visto»: se ignora y la marca anterior sigue valiendo.
+  for (const mala of [NaN, Infinity, 'diez', -5, undefined]) {
+    assert.equal(progreso.guardar('a', mala, 600), null);
+  }
+
+  assert.equal(progreso.de('a').t, 300);
+});
+
+test('una duracion que no es un numero no da el video por visto', () => {
+  const { progreso } = montar();
+
+  const entrada = progreso.guardar('a', 120, Infinity);
+
+  assert.equal(entrada.visto, false);
+  assert.equal(entrada.dur, 0);
+  assert.deepEqual(progreso.seguirViendo(), ['a']);
+});
+
 test('seguir viendo va de lo mas reciente a lo mas antiguo', () => {
   const { progreso } = montar();
   progreso.guardar('viejo', 120, 600);

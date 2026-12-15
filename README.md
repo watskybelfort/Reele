@@ -45,7 +45,9 @@ las pistas, se cambia de una a otra desde la barra; si no las expone, el
 selector no aparece en vez de quedarse vacío.
 
 **Continuar donde lo dejaste.** Guarda la posición de cada vídeo y arranca
-ahí, con un aviso discreto arriba a la derecha por si querías empezar de cero.
+ahí, con un aviso discreto arriba a la derecha cuyo botón «Empezar de cero»
+rebobina de verdad, también si se pulsa antes de que el vídeo termine de
+cargar.
 Lo que dejaste a medias tiene su propia vista en el lateral, ordenada de lo
 más reciente a lo más antiguo y sin lo que ya terminaste, con la barrita de lo
 visto sobre cada miniatura.
@@ -93,7 +95,7 @@ luego dieran pantalla negra.
 | `Espacio` · `K` | Reproducir o pausar |
 | `←` `→` · `J` `L` | 10 segundos atrás o adelante |
 | `Shift` + `←` `→` | 60 segundos |
-| `0`–`9` | Saltar a ese décimo del vídeo |
+| `0`–`9` | Saltar a ese décimo del vídeo (`0` vuelve al principio) |
 | `↑` `↓` | Volumen |
 | `M` | Silenciar |
 | `F` · `F11` · doble clic | Pantalla completa |
@@ -164,14 +166,15 @@ dos se limitan a la interfaz y a la caché de miniaturas.
 npm ci
 npm start        # abre la aplicación
 npm run dev      # además, herramientas de desarrollo y consola en el terminal
-npm test         # pruebas del proceso principal con node:test
+npm test         # pruebas del proceso principal y del motor de vídeo
 npm run icono    # redibuja build/icon.ico desde el código
 npm run dist     # instalador NSIS en dist/
 ```
 
 Las pruebas no necesitan Electron instalado: las que tocan módulos de Electron
-lo sustituyen por un doble (`test/ipc.test.js`). No hay linter ni typecheck
-aparte; el proyecto es JavaScript sin paso de compilación.
+lo sustituyen por un doble (`test/ipc.test.js`) y el motor de vídeo se ejercita
+con un `<video>` de mentira (`test/player.test.mjs`). No hay linter ni
+typecheck aparte; el proyecto es JavaScript sin paso de compilación.
 
 Ver [docs/arquitectura.md](docs/arquitectura.md) para el mapa de módulos y las
 convenciones que conviene respetar al tocar el código, y
