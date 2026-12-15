@@ -104,6 +104,19 @@ test('el id de una pista no cambia entre busquedas', async () => {
   assert.equal(primera[0].id, segunda[0].id);
 });
 
+test('reconoce codigos de idioma con region y extension en mayusculas', async () => {
+  await escribir('Pelicula.es-la.srt');
+  await escribir('Pelicula.pt-BR.srt');
+  await escribir('Pelicula.SRT');
+
+  const pistas = await buscar(path.join(dir, 'Pelicula.mkv'));
+
+  assert.equal(porNombre(pistas, 'Pelicula.es-la.srt').idioma, 'Espanol (latino)');
+  assert.equal(porNombre(pistas, 'Pelicula.pt-BR.srt').idioma, 'Portugues (Brasil)');
+  assert.equal(porNombre(pistas, 'Pelicula.SRT').etiqueta, 'Subtitulos');
+  assert.equal(porNombre(pistas, 'Pelicula.SRT').formato, 'srt');
+});
+
 test('lee un SRT y ordena los cues por tiempo', async () => {
   const ruta = await escribir('Pelicula.srt', [
     '2',

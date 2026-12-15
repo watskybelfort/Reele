@@ -96,9 +96,10 @@ async function buscar(rutaVideo) {
     }
     for (const entrada of entradas) {
       if (!entrada.isFile()) continue;
-      const ext = path.extname(entrada.name).toLowerCase();
+      const extBruta = path.extname(entrada.name);
+      const ext = extBruta.toLowerCase();
       if (!EXTS.has(ext)) continue;
-      const nombreBase = path.basename(entrada.name, ext);
+      const nombreBase = path.basename(entrada.name, extBruta);
       // El nombre del video tiene que acabar ahi o seguir con un separador:
       // "Capitulo 1" no debe llevarse "Capitulo 10.srt" solo por empezar igual.
       if (exigirPrefijo && !continuaConSeparador(nombreBase.toLowerCase(), baseBaja)) continue;
@@ -122,14 +123,27 @@ async function buscar(rutaVideo) {
 }
 
 function describir(ruta, base) {
-  const ext = path.extname(ruta).toLowerCase();
-  const nombre = path.basename(ruta, ext);
+  const extBruta = path.extname(ruta);
+  const ext = extBruta.toLowerCase();
+  const nombre = path.basename(ruta, extBruta);
   // Lo que sobra del nombre despues de quitar el del video son los sufijos:
   // "Pelicula.es.forced" -> ["es", "forced"].
   const cola = nombre.toLowerCase().startsWith(base.toLowerCase())
     ? nombre.slice(base.length)
     : nombre;
-  const trozos = cola.split(/[.\-_\s]+/).filter(Boolean);
+  /*
+   * El guion se conserva dentro de una pieza para que "es-la" o "pt-br"
+   * casen con la tabla de idiomas. Solo se parte por el cuando la pieza
+   * entera no es un codigo conocido ("ES-ENG" -> ["ES", "ENG"]).
+   */
+  const trozos = [];
+  for (const segmento of cola.split(/[._\s]+/)) {
+    const pieza = segmento.replace(/^-+|-+$/g, '');
+    if (!pieza) continue;
+    const clave = pieza.toLowerCase();
+    if (IDIOMAS[clave] || MATICES[clave]) trozos.push(pieza);
+    else trozos.push(...pieza.split('-').filter(Boolean));
+  }
 
   let idioma = null;
   const matices = [];
