@@ -150,14 +150,7 @@ export function crearPaleta({ ajustes = {} } = {}) {
     else animarA({ ...reserva });
   });
 
-  return {
-    aplicar,
-    get adaptativo() { return adaptativo; },
-    get hexActual() {
-      const { r, g, b } = hslARgb(actual.h, actual.s, actual.l);
-      return `#${[r, g, b].map((n) => n.toString(16).padStart(2, '0')).join('').toUpperCase()}`;
-    },
-  };
+  return { aplicar };
 }
 
 /**

@@ -16,13 +16,12 @@
 
 import { crearEmisor } from './emitter.js';
 import { clamp } from './dom.js';
-import { mensajeError } from './errores.js';
+import { mensajeError, mensajeFalloReproduccion } from './errores.js';
 
 export class Player {
   constructor(video) {
     const emisor = crearEmisor();
     this.on = emisor.on.bind(emisor);
-    this.once = emisor.once.bind(emisor);
     this._emit = emisor.emit.bind(emisor);
 
     this.video = video;
@@ -153,7 +152,7 @@ export class Player {
       // AbortError sale cuando se cambia de video antes de que el play
       // anterior resuelva. No es un fallo: la peticion se quedo obsoleta.
       if (err.name !== 'AbortError') {
-        this._emit('error', { track, message: err.message });
+        this._emit('error', { track, message: mensajeFalloReproduccion(err) });
         return false;
       }
     }
@@ -166,7 +165,7 @@ export class Player {
       await this.video.play();
     } catch (err) {
       if (err.name !== 'AbortError') {
-        this._emit('error', { track: this.track, message: err.message });
+        this._emit('error', { track: this.track, message: mensajeFalloReproduccion(err) });
         return false;
       }
     }

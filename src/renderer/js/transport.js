@@ -383,10 +383,7 @@ export function initTransporte(motor, opciones = {}) {
   pintarVelocidad();
   pintarFavorito();
 
-  return {
-    pintarVideo, pintarVolumen, pintarModos, pintarSubtitulos,
-    pintarPistas, pintarVelocidad, pintarFavorito,
-  };
+  return { pintarVideo };
 }
 
 /** La segunda linea: episodio, ano, resolucion y carpeta. */

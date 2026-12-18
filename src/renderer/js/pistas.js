@@ -58,6 +58,9 @@ export function crearPistasAudio(player, opciones = {}) {
     // que sale entonces es la mezcla de las dos sonando encima, que se oye
     // como un error del archivo.
     for (let i = 0; i < lista.length; i++) lista[i].enabled = i === indice;
+    // Elegir a mano manda: si otra pista llega tarde, la preferencia
+    // automatica ya no debe pisar esta.
+    yaElegidaPara = player.track?.id ?? null;
     avisar();
     return true;
   }
@@ -100,14 +103,14 @@ export function crearPistasAudio(player, opciones = {}) {
     if (lista.length < 2) return;
 
     for (let i = 0; i < lista.length; i++) {
-      const idioma = (lista[i].language || '').toLowerCase();
-      if (idioma && idioma.startsWith(idiomaPreferido)) {
+      if (coincideIdioma(lista[i].language, idiomaPreferido)) {
         yaElegidaPara = track.id;
         elegir(i);
         return;
       }
     }
-    yaElegidaPara = track.id;
+    // Si aun no esta la pista preferida no se marca nada: el contenedor
+    // puede publicarla en otro 'addtrack' y entonces si hay que elegirla.
   }
 
   if (lista) {
@@ -143,6 +146,19 @@ export function crearPistasAudio(player, opciones = {}) {
       return () => alCambiar.delete(fn);
     },
   };
+}
+
+/** Normaliza 'es', 'spa' o 'es-MX' al mismo nombre de idioma. */
+function canonIdioma(codigo) {
+  const bruto = String(codigo ?? '').toLowerCase().trim();
+  if (!bruto) return '';
+  return IDIOMAS[bruto] ?? IDIOMAS[bruto.split(/[-_]/)[0]] ?? bruto;
+}
+
+function coincideIdioma(codigo, preferido) {
+  const a = canonIdioma(codigo);
+  const b = canonIdioma(preferido);
+  return !!a && !!b && a === b;
 }
 
 /**

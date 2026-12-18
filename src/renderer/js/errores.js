@@ -21,3 +21,24 @@ export function mensajeError(err) {
   if (!err) return 'error desconocido';
   return ERRORES[err.code] || err.message || 'no se pudo reproducir el archivo';
 }
+
+/**
+ * Rechazo de `play()`.
+ *
+ * Chromium lanza aqui nombres y textos en ingles que acababan tal cual en el
+ * aviso de la pantalla ("play() failed because..."). Los casos conocidos se
+ * cuentan en castellano; el resto conserva el mensaje original si lo trae.
+ */
+export function mensajeFalloReproduccion(err) {
+  if (!err) return 'no se pudo iniciar la reproduccion';
+  switch (err.name) {
+    case 'NotAllowedError':
+      return 'el reproductor bloqueo la reproduccion hasta que pulses reproducir';
+    case 'NotSupportedError':
+      return 'el archivo no tiene un formato que se pueda reproducir';
+    case 'NotReadableError':
+      return 'no se pudo leer el archivo del disco';
+    default:
+      return err.message || 'no se pudo iniciar la reproduccion';
+  }
+}

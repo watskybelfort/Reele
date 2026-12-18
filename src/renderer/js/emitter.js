@@ -19,14 +19,6 @@ export function crearEmisor() {
       return () => oyentes.delete(fn);
     },
 
-    once(evento, fn) {
-      const baja = this.on(evento, (datos) => {
-        baja();
-        fn(datos);
-      });
-      return baja;
-    },
-
     emit(evento, datos) {
       const oyentes = canales.get(evento);
       if (!oyentes) return;
@@ -40,10 +32,6 @@ export function crearEmisor() {
           console.error(`[emisor] fallo en '${evento}':`, err);
         }
       }
-    },
-
-    clear() {
-      canales.clear();
     },
   };
 }

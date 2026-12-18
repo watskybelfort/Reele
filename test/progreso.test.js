@@ -128,3 +128,18 @@ test('podar quita lo que ya no esta en la biblioteca', () => {
   assert.ok(progreso.de('a'));
   assert.equal(progreso.de('b'), null);
 });
+
+test('marcar visto con una duracion invalida conserva la que ya se sabia', () => {
+  const { progreso } = montar();
+  progreso.guardar('a', 120, 600);
+
+  for (const mala of [Infinity, -5, 'mucho', undefined]) {
+    const entrada = progreso.marcarVisto('a', mala);
+    assert.equal(entrada.visto, true);
+    assert.equal(entrada.dur, 600);
+  }
+
+  // Sin duracion previa, se queda en cero en vez de guardar un numero roto.
+  const sinDatos = progreso.marcarVisto('b', Infinity);
+  assert.equal(sinDatos.dur, 0);
+});

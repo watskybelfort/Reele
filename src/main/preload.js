@@ -147,23 +147,12 @@ contextBridge.exposeInMainWorld('reele', {
   app: {
     info: () => ipcRenderer.invoke('app:info'),
     constants: () => ipcRenderer.invoke('app:constants'),
-    abrirExterno: (url) => ipcRenderer.invoke('app:open-external', url),
 
     onOpenFiles: (h) => {
       alRecibirArchivos = h;
       // Lo que llego mientras la pagina arrancaba se entrega ahora, en orden.
       while (archivosPendientes.length) h(archivosPendientes.shift());
       return () => { alRecibirArchivos = null; };
-    },
-  },
-
-  // --- Entorno ------------------------------------------------------------
-  env: {
-    platform: process.platform,
-    versions: {
-      electron: process.versions.electron,
-      chrome: process.versions.chrome,
-      node: process.versions.node,
     },
   },
 });

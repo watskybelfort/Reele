@@ -36,6 +36,4 @@ export function initTitlebar() {
   window.reele.window.getState().then((estado) => {
     if (estado) pintar(estado.maximized);
   });
-
-  return { pintar };
 }

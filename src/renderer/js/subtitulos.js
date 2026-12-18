@@ -307,10 +307,6 @@ export function crearSubtitulos(player, opciones = {}) {
   player.on('trackchange', ({ track }) => cargarPara(track));
 
   return {
-    get pistas() { return pistas; },
-    get activaId() { return activaId; },
-    get encendidos() { return encendidos; },
-    get retardo() { return retardo; },
     estado,
     elegir,
     alternar,
@@ -351,10 +347,20 @@ function elegirAutomatica(pistas, idiomaPreferido) {
   return delIdioma.find((p) => !/forzados/i.test(p.etiqueta)) ?? delIdioma[0];
 }
 
-function coincideIdioma(pista, preferido) {
+/** El codigo del ajuste apunta al nombre con el que se etiqueta la pista. */
+const IDIOMAS_PREFERIDOS = {
+  es: 'espanol',
+  en: 'ingles',
+  fr: 'frances',
+  de: 'aleman',
+  it: 'italiano',
+  pt: 'portugues',
+};
+
+export function coincideIdioma(pista, preferido) {
   if (!pista.idioma) return false;
   const nombre = pista.idioma.toLowerCase();
-  if (preferido === 'es') return nombre.startsWith('espanol');
-  if (preferido === 'en') return nombre.startsWith('ingles');
-  return nombre.startsWith(preferido);
+  const codigo = String(preferido ?? '').toLowerCase();
+  const clave = IDIOMAS_PREFERIDOS[codigo] ?? IDIOMAS_PREFERIDOS[codigo.split('-')[0]] ?? codigo;
+  return nombre.startsWith(clave);
 }

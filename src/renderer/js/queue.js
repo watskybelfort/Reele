@@ -133,7 +133,7 @@ export class Queue {
   }
 
   async playAt(i, opciones = {}) {
-    if (i < 0 || i >= this.items.length) return false;
+    if (!Number.isInteger(i) || i < 0 || i >= this.items.length) return false;
     this.index = i;
     this._emit('change', this.snapshot());
     return this._reproducirActual(opciones);
@@ -254,7 +254,7 @@ export class Queue {
   }
 
   removeAt(i) {
-    if (i < 0 || i >= this.items.length) return false;
+    if (!Number.isInteger(i) || i < 0 || i >= this.items.length) return false;
     const [fuera] = this.items.splice(i, 1);
     const enOriginal = this.original.findIndex((t) => t.id === fuera.id);
     if (enOriginal >= 0) this.original.splice(enOriginal, 1);
@@ -274,6 +274,7 @@ export class Queue {
   }
 
   move(desde, hasta) {
+    if (!Number.isInteger(desde) || !Number.isInteger(hasta)) return false;
     if (desde === hasta) return false;
     if (desde < 0 || desde >= this.items.length) return false;
     const destino = clamp(hasta, 0, this.items.length - 1);
