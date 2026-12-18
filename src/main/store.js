@@ -47,9 +47,9 @@ class JsonStore {
     this.schedule();
   }
 
-  merge(patch) {
+  merge(patch, { diferir = false } = {}) {
     Object.assign(this.data, patch);
-    this.schedule();
+    if (!diferir) this.schedule();
   }
 
   all() {

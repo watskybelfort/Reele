@@ -44,6 +44,8 @@ export function crearSondeo(opciones = {}) {
   const { onVideo, pausa = () => RESPIRO_MS } = opciones;
 
   let trabajando = false;
+  /** Si piden arrancar otra vez mientras se sondea, se hace al terminar. */
+  let otraVuelta = false;
 
   const video = document.createElement('video');
   video.crossOrigin = 'anonymous';
@@ -57,24 +59,31 @@ export function crearSondeo(opciones = {}) {
   const pincel = lienzo.getContext('2d', { alpha: false, willReadFrequently: false });
 
   async function arrancar() {
-    if (trabajando) return 0;
+    if (trabajando) {
+      otraVuelta = true;
+      return 0;
+    }
     trabajando = true;
 
     let hechos = 0;
     try {
-      const pendientes = await window.reele.library.pendientes();
-      for (const item of pendientes) {
-        const datos = await sondear(item);
-        // Se manda SIEMPRE, tenga o no miniatura: el proceso principal marca
-        // el video como sondeado y no lo vuelve a intentar en cada arranque.
-        // Sin eso, un archivo que Chromium no sabe decodificar se reintenta
-        // para siempre y el sondeo nunca se acaba.
-        const actualizado = await window.reele.library.sondeado({ id: item.id, ...datos });
-        if (actualizado) onVideo?.(actualizado);
-        hechos++;
-        await esperar(pausa());
-      }
-      if (hechos) await window.reele.library.finSondeo();
+      do {
+        otraVuelta = false;
+        const antes = hechos;
+        const pendientes = await window.reele.library.pendientes();
+        for (const item of pendientes) {
+          const datos = await sondear(item);
+          // Se manda SIEMPRE, tenga o no miniatura: el proceso principal marca
+          // el video como sondeado y no lo vuelve a intentar en cada arranque.
+          // Sin eso, un archivo que Chromium no sabe decodificar se reintenta
+          // para siempre y el sondeo nunca se acaba.
+          const actualizado = await window.reele.library.sondeado({ id: item.id, ...datos });
+          if (actualizado) onVideo?.(actualizado);
+          hechos++;
+          await esperar(pausa());
+        }
+        if (hechos > antes) await window.reele.library.finSondeo();
+      } while (otraVuelta);
     } finally {
       trabajando = false;
       soltar();

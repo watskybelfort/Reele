@@ -123,10 +123,15 @@ export function initShell(motor, ajustes, { colecciones } = {}) {
 
   function pintarResumen() {
     const enPantalla = lista.visibles;
+    const fuenteActual = fuente();
     titulo.textContent = vista.nombre ?? TITULOS[vista.tipo] ?? 'Videos';
 
     if (!enPantalla.length) {
-      resumen.textContent = videos.length ? 'Nada que encaje con la busqueda' : 'Sin videos todavia';
+      // Solo es busqueda si la vista tiene algo que la busqueda pueda ocultar;
+      // en Favoritos o Seguir viendo vacios el aviso de "busqueda" sobraba.
+      resumen.textContent = fuenteActual.length
+        ? 'Nada que encaje con la busqueda'
+        : vista.tipo === 'videos' ? 'Sin videos todavia' : '';
     } else {
       // La duracion total solo se ensena cuando se conoce entera. Sumar solo
       // lo ya sondeado dice "2 h" en una biblioteca de veinte horas, que es
@@ -139,7 +144,7 @@ export function initShell(motor, ajustes, { colecciones } = {}) {
     }
 
     cuerpo.dataset.vacio = String(!enPantalla.length);
-    cuerpo.dataset.fuenteVacia = String(!fuente().length);
+    cuerpo.dataset.fuenteVacia = String(!fuenteActual.length);
     pintarVacio();
   }
 

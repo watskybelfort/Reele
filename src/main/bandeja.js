@@ -20,7 +20,7 @@ const { marca } = require('./iconos');
 
 let bandeja = null;
 let ctx = null;
-let ultimo = { titulo: null, detalle: null, viendo: false, hayVideo: false };
+let ultimo = { titulo: null, detalle: null, viendo: false, hayVideo: false, hayPrev: false, hayNext: false };
 
 function activa() {
   return !!bandeja;
@@ -56,12 +56,14 @@ function destruir() {
 }
 
 /** `track` es el video de la biblioteca, o null. */
-function actualizar({ track, viendo, hayVideo } = {}) {
+function actualizar({ track, viendo, hayVideo, hayPrev, hayNext } = {}) {
   const nuevo = {
     titulo: track?.title ?? null,
     detalle: track?.folder ?? null,
     viendo: !!viendo,
     hayVideo: !!hayVideo,
+    hayPrev: !!hayPrev,
+    hayNext: !!hayNext,
   };
   const igual = Object.keys(nuevo).every((k) => nuevo[k] === ultimo[k]);
   if (igual) return;
@@ -85,13 +87,13 @@ function pintarMenu() {
     // encima para leer el tooltip.
     { label: ultimo.titulo || 'Nada abierto', enabled: false },
     { type: 'separator' },
-    { label: 'Anterior', enabled: ultimo.hayVideo, click: mandar('prev') },
+    { label: 'Anterior', enabled: ultimo.hayPrev, click: mandar('prev') },
     {
       label: ultimo.viendo ? 'Pausar' : 'Reproducir',
       enabled: true,
       click: mandar('toggle'),
     },
-    { label: 'Siguiente', enabled: ultimo.hayVideo, click: mandar('next') },
+    { label: 'Siguiente', enabled: ultimo.hayNext, click: mandar('next') },
     { type: 'separator' },
     { label: 'Mostrar Reele', click: mostrarVentana },
     { label: 'Salir', click: () => ctx?.salir?.() },

@@ -316,7 +316,10 @@ async function escaneoInicial() {
   // sin esto la lista se llena de peliculas borradas que al pulsarlas fallan.
   const vivos = new Set(library.all().map((t) => t.id));
   progreso?.podar(vivos);
-  collections?.prune(vivos);
+  if (collections?.prune(vivos)) {
+    enviar('coll:changed', { favorites: collections.favoriteIds() });
+    enviar('coll:playlists', { playlists: collections.playlists });
+  }
   enviar('library:changed', { total: library.size() });
 }
 

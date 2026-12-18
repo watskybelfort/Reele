@@ -181,7 +181,9 @@ class Progreso {
    * cada aviso haria que no se escribiera nunca hasta pausar.
    */
   persist() {
-    this.store.merge(this.all());
+    // `diferir` evita que el propio almacen programe su volcado de 300 ms:
+    // aqui manda el temporizador de 15 s de abajo.
+    this.store.merge(this.all(), { diferir: true });
     if (this._timer) return;
     this._timer = setTimeout(() => {
       this._timer = null;

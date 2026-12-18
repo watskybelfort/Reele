@@ -102,6 +102,8 @@ No hay linter ni typecheck aparte. La red de seguridad son las pruebas de
   (mínimo, cerca del final, clips cortos, volver al principio), orden de
   «Seguir viendo», poda de entradas que ya no están en la biblioteca y
   posiciones o duraciones que no son números y no deben pisar la marca.
+- `test/store.test.js`: `merge(..., { diferir: true })` no programa el volcado
+  de 300 ms; así el progreso agrupa de verdad sus escrituras cada 15 s.
 - `test/player.test.mjs`: el motor de vídeo con un `<video>` de mentira, sin
   DOM ni Electron. Fija el salto al principio con el vídeo ya avanzado y antes
   de los metadatos, la cancelación del salto pendiente de reanudar, los límites
