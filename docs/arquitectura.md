@@ -104,6 +104,12 @@ No hay linter ni typecheck aparte. La red de seguridad son las pruebas de
   posiciones o duraciones que no son números y no deben pisar la marca.
 - `test/store.test.js`: `merge(..., { diferir: true })` no programa el volcado
   de 300 ms; así el progreso agrupa de verdad sus escrituras cada 15 s.
+- `test/sondeo.test.mjs`: pedir otro arranque mientras el sondeo trabaja hace
+  otra vuelta para recoger los vídeos nuevos, y un archivo que no se puede
+  decodificar se manda sondeado igual (no se reintenta en cada arranque).
+- `test/bandeja.test.js`: el menú de la bandeja activa «Anterior» y
+  «Siguiente» según haya vídeos a cada lado (no con solo haber uno abierto),
+  alterna Reproducir/Pausar y sus clics mandan la orden.
 - `test/player.test.mjs`: el motor de vídeo con un `<video>` de mentira, sin
   DOM ni Electron. Fija el salto al principio con el vídeo ya avanzado y antes
   de los metadatos, la cancelación del salto pendiente de reanudar, los límites
