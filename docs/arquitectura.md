@@ -47,7 +47,7 @@ No hay linter ni typecheck aparte. La red de seguridad son las pruebas de
 | `progreso.js` | Posición de cada video, mínimo para reanudar, margen de visto, orden de «Seguir viendo» por lo más reciente y volcado cada 15 s. |
 | `collections.js` | Favoritos y listas, indexados por id de video; al añadir descarta los repetidos, también dentro de la misma tanda. |
 | `store.js` | `JsonStore`: JSON con escritura diferida y atómica mediante temporal + `rename`. |
-| `defaults.js` | Ajustes por defecto, extensiones de vídeo y subtítulos, velocidades del menú y `sanearAjustes()` con sus listas cerradas (`OPCIONES_CERRADAS`). |
+| `defaults.js` | Ajustes por defecto, extensiones de vídeo y subtítulos, velocidades del menú y `sanearAjustes()` con sus listas cerradas (`OPCIONES_CERRADAS`), rangos numéricos (`RANGOS`) y listas de texto (`LISTAS_DE_TEXTO`). |
 | `despierto.js` | Bloqueo de apagado de pantalla con `powerSaveBlocker`. |
 | `taskbar.js` | Botones y distintivo de estado sobre el icono de la barra de tareas (sin barra de progreso, a propósito). |
 | `bandeja.js` | Icono y menú de la bandeja del sistema. |
@@ -68,14 +68,14 @@ No hay linter ni typecheck aparte. La red de seguridad son las pruebas de
 | `js/shell.js` | Lateral, vistas de biblioteca, búsqueda, orden y estados vacíos. |
 | `js/barra.js` | Deslizador de progreso y volumen; escribe variables CSS, nunca `style=""`. |
 | `js/ajustes.js` | Panel de Ajustes y atajo `Ctrl + ,`. |
-| `js/atajos.js` | Lista única de atajos; de ella salen la ejecución y la tabla de Ajustes. |
+| `js/atajos.js` | Lista única de atajos de reproducción; de ella salen la ejecución y la tabla de Ajustes (`Escape` y `Ctrl + ,` se tratan aparte). |
 | `js/subtitulos.js` | Pintado y sincronización de los cues, retardo, tamaño y coincidencia del idioma preferido. |
 | `js/pistas.js` | Selector de pistas de audio cuando Chromium las expone; enciende la del idioma preferido aunque llegue tarde y respeta la elección manual. |
 | `js/reanudar.js` | Aviso y guardado de «continuar donde lo dejaste». |
 | `js/cola.js` | Panel de la cola de reproducción. |
-| `js/paleta.js` | Tinte y acento a partir del fotograma de portada. |
-| `js/sondeo.js` | Abre cada video para obtener duración, tamaño y miniatura. |
-| `js/errores.js` | Mensajes de `MediaError` (códigos 1–4), compartidos por el motor y el sondeo. |
+| `js/paleta.js` | Tinte y acento a partir del fotograma de portada (la miniatura guardada, no el fotograma en marcha). |
+| `js/sondeo.js` | Abre cada video para obtener duración, dimensiones y miniatura. Si se pide arrancar mientras trabaja, apunta otra vuelta para recoger los vídeos nuevos; un archivo que falla se manda como sondeado igual. |
+| `js/errores.js` | Mensajes de `MediaError` (códigos 1–4) y de los rechazos de `play()`, compartidos por el motor y el sondeo. |
 | `js/sistema.js` | Teclas multimedia y `MediaSession`. |
 | `js/titlebar.js` | Semáforo de la barra de título. |
 | `js/dom.js`, `emitter.js`, `menu.js`, `dialogo.js`, `colecciones.js` | Utilidades compartidas de DOM, eventos, menús y colecciones. |
@@ -156,7 +156,8 @@ Datos persistentes en `%APPDATA%\Reele` (o `REELE_USER_DATA` si está definida):
   atributo `style=""`.
 - `reele-file` solo sirve rutas autorizadas con `protocols.allowRoot()` o
   `allowFile()`. Cualquier ruta nueva que el renderer deba abrir tiene que
-  autorizarse antes; al quitar una carpeta hay que revocar sus raíces.
+  autorizarse antes; al quitar una carpeta hay que revocar sus raíces
+  (`protocols.clearRoots()` y volver a autorizar las que quedan).
 - No añadas contenido remoto ni cambies la CSP para permitirlo sin una razón
   muy concreta.
 
