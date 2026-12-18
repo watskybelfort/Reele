@@ -155,6 +155,8 @@ const RANGOS = {
   volume: [0, 1],
   playbackRate: [0.25, 4],
   subtitleSize: [60, 220],
+  resumeMinSeconds: [0, 3600],
+  resumeEndMargin: [0, 3600],
 };
 
 /**

@@ -23,8 +23,9 @@ plano, uno a uno, sin bloquear nada.
 
 **Títulos legibles.** Un vídeo no trae etiquetas como un MP3, así que el
 título sale del nombre del archivo. `Nombre.De.La.Pelicula.2019.1080p.BluRay
-.x265-GRUPO.mkv` se lee como **Nombre De La Pelicula · 2019 · 1080p · BLURAY**,
-y `Rick.and.Morty.S07E01.WEBRip.x264-ION10` como **Rick and Morty · S07E01**.
+.x265-GRUPO.mkv` se lee como **Nombre De La Pelicula · 2019 · 1080P · BLURAY ·
+X265**, y `Rick.and.Morty.S07E01.WEBRip.x264-ION10` como **Rick and Morty ·
+S07E01**.
 Lo que se descarta no se tira: se guarda como etiqueta, porque saber si una
 copia es 4K o 1080p es justo lo que se mira cuando hay dos del mismo vídeo.
 
@@ -60,7 +61,9 @@ visto sobre cada miniatura.
 aleatorio y repetición, mini reproductor flotante 16:9, pantalla completa,
 velocidad de 0,5x a 2x en el menú y de 0,25x a 3x con el teclado, teclado
 completo, teclas multimedia, botones en la miniatura de la barra de tareas,
-bandeja, y el color del vidrio sacado del fotograma de lo que estés viendo.
+bandeja, y el color del vidrio sacado del fotograma de portada de lo que estés
+viendo (el de la miniatura, no el de la reproducción en marcha: así no
+parpadea con cada plano).
 
 **Semáforo de macOS.** La barra de título deja atrás los botones de Windows:
 tres luces —cerrar, minimizar y maximizar— a la izquierda, con su glifo al
@@ -176,11 +179,12 @@ npm run dist     # instalador NSIS en dist/
 ```
 
 Las pruebas no necesitan Electron instalado: las que tocan módulos de Electron
-lo sustituyen por un doble (`test/ipc.test.js`), el motor de vídeo y la cola se
-ejercitan con `<video>` y reproductor de mentira (`test/player.test.mjs`,
-`test/queue.test.mjs`), y las pistas de audio con una lista falsa
-(`test/pistas.test.mjs`). No hay linter ni typecheck aparte; el proyecto es
-JavaScript sin paso de compilación.
+lo sustituyen por un doble (`test/ipc.test.js`, `test/bandeja.test.js`), el
+motor de vídeo y la cola se ejercitan con `<video>` y reproductor de mentira
+(`test/player.test.mjs`, `test/queue.test.mjs`), las pistas de audio con una
+lista falsa (`test/pistas.test.mjs`) y el sondeo con `<video>`, `<canvas>` y
+puente falsos (`test/sondeo.test.mjs`). No hay linter ni typecheck aparte; el
+proyecto es JavaScript sin paso de compilación.
 
 Ver [docs/arquitectura.md](docs/arquitectura.md) para el mapa de módulos y las
 convenciones que conviene respetar al tocar el código, y

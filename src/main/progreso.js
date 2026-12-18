@@ -124,10 +124,18 @@ class Progreso {
    * anoche dentro no es una lista de tareas pendientes, es ruido.
    */
   seguirViendo(limite = 100) {
+    /*
+     * El limite llega por IPC. Un NaN dejaba la lista vacia (slice(0, NaN))
+     * y un negativo devolvia casi todo quitando el final, como si se hubiera
+     * pedido otra cosa. Fuera de lo que es un numero de elementos se usa el
+     * limite de siempre.
+     */
+    const n = Number(limite);
+    const cuantos = Number.isFinite(n) && n >= 0 ? Math.floor(n) : 100;
     return [...this.mapa.entries()]
       .filter(([, v]) => !v.visto && v.t > 0)
       .sort((a, b) => b[1].at - a[1].at)
-      .slice(0, limite)
+      .slice(0, cuantos)
       .map(([id]) => id);
   }
 
@@ -181,7 +189,9 @@ class Progreso {
    * cada aviso haria que no se escribiera nunca hasta pausar.
    */
   persist() {
-    this.store.merge(this.all());
+    // `diferir` evita que el propio almacen programe su volcado de 300 ms:
+    // aqui manda el temporizador de 15 s de abajo.
+    this.store.merge(this.all(), { diferir: true });
     if (this._timer) return;
     this._timer = setTimeout(() => {
       this._timer = null;

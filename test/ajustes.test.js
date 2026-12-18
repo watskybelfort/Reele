@@ -105,6 +105,19 @@ test('una clave desconocida pasa tal cual', () => {
   assert.deepEqual(sanearAjustes({ ajusteFuturo: 'x' }).limpio, { ajusteFuturo: 'x' });
 });
 
+test('los margenes de reanudar rechazan numeros sin sentido', () => {
+  const { limpio, descartados } = sanearAjustes({
+    resumeMinSeconds: -5,
+    resumeEndMargin: -90,
+  });
+
+  assert.deepEqual(limpio, {});
+  assert.deepEqual(descartados.sort(), ['resumeEndMargin', 'resumeMinSeconds']);
+
+  const validos = { resumeMinSeconds: 10, resumeEndMargin: 300 };
+  assert.deepEqual(sanearAjustes(validos), { limpio: validos, descartados: [] });
+});
+
 test('lo que no es un objeto no aporta nada y no lanza', () => {
   for (const valor of [null, undefined, 'x', 3, ['volume']]) {
     assert.deepEqual(sanearAjustes(valor), { limpio: {}, descartados: [] });

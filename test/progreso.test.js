@@ -19,9 +19,13 @@ const creados = [];
 
 function montar(ajustes = {}) {
   const datos = {};
+  const merges = [];
   const store = {
     get: (clave, porDefecto) => (clave in datos ? datos[clave] : porDefecto),
-    merge: (patch) => Object.assign(datos, patch),
+    merge: (patch, opciones) => {
+      merges.push(opciones);
+      Object.assign(datos, patch);
+    },
     save() {},
   };
   const cfg = { resumeMinSeconds: 60, resumeEndMargin: 90, ...ajustes };
@@ -29,7 +33,7 @@ function montar(ajustes = {}) {
     get: (clave, porDefecto) => (clave in cfg ? cfg[clave] : porDefecto),
   });
   creados.push(progreso);
-  return { progreso, datos };
+  return { progreso, datos, merges };
 }
 
 afterEach(() => {
@@ -116,6 +120,33 @@ test('seguir viendo va de lo mas reciente a lo mas antiguo', () => {
   progreso.mapa.get('nuevo').at = 2000;
 
   assert.deepEqual(progreso.seguirViendo(), ['nuevo', 'viejo']);
+});
+
+test('el limite de seguir viendo acepta enteros y descarta lo que no es un numero', () => {
+  const { progreso } = montar();
+  progreso.guardar('viejo', 120, 600);
+  progreso.guardar('nuevo', 120, 600);
+  progreso.mapa.get('viejo').at = 1000;
+  progreso.mapa.get('nuevo').at = 2000;
+
+  // Un limite valido recorta como siempre.
+  assert.deepEqual(progreso.seguirViendo(1), ['nuevo']);
+
+  // Un NaN dejaba la lista vacia y un negativo quitaba solo los ultimos:
+  // ninguno de los dos es «quiero cero o menos elementos».
+  for (const malo of [NaN, -5, Infinity, 'muchos']) {
+    assert.deepEqual(progreso.seguirViendo(malo), ['nuevo', 'viejo']);
+  }
+});
+
+test('el progreso agrupa sus volcados sin programar el del almacen', () => {
+  const { progreso, merges } = montar();
+
+  progreso.guardar('a', 120, 600);
+
+  // Sin `diferir`, el almacen programaria su propio guardado a 300 ms y el
+  // JSON se reescribiria cada cinco segundos en vez de cada quince.
+  assert.equal(merges.at(-1)?.diferir, true);
 });
 
 test('podar quita lo que ya no esta en la biblioteca', () => {

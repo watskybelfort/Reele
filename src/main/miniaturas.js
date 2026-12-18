@@ -20,7 +20,11 @@ const protocols = require('./protocols');
 let secuencia = 0;
 
 async function guardar(bytes) {
-  if (!bytes?.byteLength) return null;
+  // Llega por IPC desde el renderer: cualquier cosa con un `byteLength`
+  // colgando (un objeto normal, por ejemplo) hacia lanzar a `Buffer.from`
+  // dentro de un handler y tumbar la tanda de sondeo entera.
+  const esBinario = bytes instanceof ArrayBuffer || ArrayBuffer.isView(bytes);
+  if (!esBinario || !bytes.byteLength) return null;
   const dir = protocols.getThumbDir();
   if (!dir) return null;
 

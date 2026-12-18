@@ -133,7 +133,13 @@ function registerIpc(ctx) {
         viendo: !!estado.viendo,
       });
     }
-    bandeja.actualizar({ track, viendo: !!estado?.viendo, hayVideo: !!estado?.hayVideo });
+    bandeja.actualizar({
+      track,
+      viendo: !!estado?.viendo,
+      hayVideo: !!estado?.hayVideo,
+      hayPrev: !!estado?.hayPrev,
+      hayNext: !!estado?.hayNext,
+    });
   });
 
   // --- Ajustes ------------------------------------------------------------
