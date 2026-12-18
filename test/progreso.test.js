@@ -122,6 +122,23 @@ test('seguir viendo va de lo mas reciente a lo mas antiguo', () => {
   assert.deepEqual(progreso.seguirViendo(), ['nuevo', 'viejo']);
 });
 
+test('el limite de seguir viendo acepta enteros y descarta lo que no es un numero', () => {
+  const { progreso } = montar();
+  progreso.guardar('viejo', 120, 600);
+  progreso.guardar('nuevo', 120, 600);
+  progreso.mapa.get('viejo').at = 1000;
+  progreso.mapa.get('nuevo').at = 2000;
+
+  // Un limite valido recorta como siempre.
+  assert.deepEqual(progreso.seguirViendo(1), ['nuevo']);
+
+  // Un NaN dejaba la lista vacia y un negativo quitaba solo los ultimos:
+  // ninguno de los dos es «quiero cero o menos elementos».
+  for (const malo of [NaN, -5, Infinity, 'muchos']) {
+    assert.deepEqual(progreso.seguirViendo(malo), ['nuevo', 'viejo']);
+  }
+});
+
 test('el progreso agrupa sus volcados sin programar el del almacen', () => {
   const { progreso, merges } = montar();
 
